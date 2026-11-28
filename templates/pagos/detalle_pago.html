@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}Pagar {{ enlace.descripcion }} | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container narrow">
+    <p>Pago a <strong>{{ enlace.comercio.nombre_comercio|default:enlace.comercio.email }}</strong></p>
+    <h1>{{ enlace.descripcion }}</h1>
+
+    <div class="payment-amount">
+        <p>Monto a pagar</p>
+        <h1>{% if enlace.moneda == 'CLP' %}${{ enlace.monto|floatformat:"0g" }} CLP{% else %}{{ enlace.monto|floatformat:"2g" }} USD{% endif %}</h1>
+        {% if monto_clp %}
+            <small>Se cobrará ${{ monto_clp|floatformat:"0g" }} CLP según el dólar del día.</small>
+        {% endif %}
+    </div>
+
+    {% if enlace.disponible_para_pago %}
+        {% if proveedores %}
+            <form method="POST" action="{% url 'iniciar_pago' enlace.codigo %}">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label for="email">Tu correo electrónico</label>
+                    <input type="email" id="email" name="email" placeholder="nombre@correo.cl" autocomplete="email">
+                    <span class="ayuda">Te enviaremos el comprobante. Obligatorio para pagar con Flow.</span>
+                </div>
+
+                <h2 style="margin:18px 0 10px">Elige cómo pagar</h2>
+                <div class="medios-pago">
+                    {% for proveedor in proveedores %}
+                        <label class="medio-pago">
+                            <input type="radio" name="proveedor" value="{{ proveedor.clave }}" {% if forloop.first %}checked{% endif %} required>
+                            <span>
+                                <strong>{{ proveedor.nombre }}</strong>
+                                <small>{{ proveedor.descripcion }}</small>
+                                {% if proveedor.es_prueba %}<small class="aviso-prueba">Ambiente de pruebas: no se cobra dinero real.</small>{% endif %}
+                            </span>
+                        </label>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" style="width:100%;margin-top:18px">Pagar</button>
+            </form>
+        {% else %}
+            <p class="panel-notice">Este comercio todavía no tiene medios de pago habilitados.</p>
+        {% endif %}
+        {% if enlace.expira %}<p class="ayuda">Este enlace vence el {{ enlace.expira|date:"d/m/Y H:i" }}.</p>{% endif %}
+    {% elif enlace.estado == 'pagado' %}
+        <p class="panel-notice">Este cobro ya fue pagado. ¡Gracias!</p>
+        {% if pago_aprobado %}<a href="{% url 'comprobante' pago_aprobado.codigo %}">Ver comprobante</a>{% endif %}
+    {% elif enlace.estado == 'cancelado' %}
+        <p class="panel-notice">Este cobro fue cancelado por el comercio.</p>
+    {% else %}
+        <p class="panel-notice">Este cobro expiró. Pídele al comercio un enlace nuevo.</p>
+    {% endif %}
+
+    <p class="ayuda">Referencia: {{ enlace.codigo }}</p>
+</section>
+{% endblock %}

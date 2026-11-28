@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Redirigiendo al pago | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container narrow">
+    <h1>Te estamos llevando a {{ transaccion.get_proveedor_display|default:"tu medio de pago" }}…</h1>
+    <p>Si no pasa nada en unos segundos, presiona el botón.</p>
+    <form id="form-redireccion" method="POST" action="{{ inicio.url }}">
+        {% for nombre, valor in inicio.campos.items %}
+            <input type="hidden" name="{{ nombre }}" value="{{ valor }}">
+        {% endfor %}
+        <button type="submit">Continuar al pago</button>
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>document.getElementById('form-redireccion').submit();</script>
+{% endblock %}

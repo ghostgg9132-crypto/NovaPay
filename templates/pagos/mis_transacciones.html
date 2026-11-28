@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Mis transacciones | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container">
+    <h1>Mis transacciones</h1>
+    <p>Cada intento de pago de tus clientes, con su comisión y el monto para tu comercio.</p>
+
+    <div class="filtros">
+        <a href="?" class="{% if not estado_actual %}activo{% endif %}">Todas</a>
+        {% for valor, nombre in estados %}
+            <a href="?estado={{ valor }}" class="{% if estado_actual == valor %}activo{% endif %}">{{ nombre }}</a>
+        {% endfor %}
+    </div>
+
+    {% if transacciones %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Orden</th>
+                        <th>Cobro</th>
+                        <th>Monto</th>
+                        <th>Comisión</th>
+                        <th>Para el comercio</th>
+                        <th>Medio</th>
+                        <th>Estado</th>
+                        <th>Fecha</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for transaccion in transacciones %}
+                    <tr>
+                        <td><a href="{% url 'detalle_transaccion' transaccion.codigo %}" style="color:var(--primary-light)">{{ transaccion.orden_compra|default:"Ver" }}</a></td>
+                        <td>{{ transaccion.enlace.descripcion }}</td>
+                        <td>{{ transaccion.monto }} {{ transaccion.moneda }}</td>
+                        <td>{{ transaccion.comision }} {{ transaccion.moneda }}</td>
+                        <td>{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</td>
+                        <td>{{ transaccion.proveedor|default:transaccion.get_metodo_display }}</td>
+                        <td><span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span>{% if transaccion.requiere_revision %} ⚠️{% endif %}</td>
+                        <td>{{ transaccion.creado|date:"d/m/Y H:i" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>No hay transacciones para mostrar.</p>
+    {% endif %}
+
+    <a href="{% url 'panel' %}">Volver al panel</a>
+</section>
+{% endblock %}

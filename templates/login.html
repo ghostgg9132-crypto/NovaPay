@@ -1,0 +1,94 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iniciar sesión | NovaPay</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'styles.css' %}">
+</head>
+
+<body class="auth-page">
+
+  <header class="auth-header">
+    <a class="brand" href="{% url 'inicio' %}">
+      <span class="brand-mark">N</span> nova<span>pay</span>
+    </a>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card">
+
+      <div class="eyebrow">BIENVENIDO A NOVAPAY</div>
+
+      <h1>Iniciar sesión</h1>
+
+      <p class="auth-description">
+        Ingresa a tu cuenta para administrar tus operaciones.
+      </p>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="form-message" role="alert">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="POST" action="{% url 'login' %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+
+        <div class="form-group">
+          <label for="email">Correo electrónico</label>
+          <input
+            type="email"
+            id="email"
+            name="email"
+            placeholder="nombre@empresa.com"
+            autocomplete="email"
+            required
+          >
+        </div>
+
+        <div class="form-group">
+          <label for="password">Contraseña</label>
+          <input
+            type="password"
+            id="password"
+            name="password"
+            placeholder="Ingresa tu contraseña"
+            autocomplete="current-password"
+            required
+          >
+        </div>
+
+        <button type="submit" class="button button-primary auth-button">
+          Ingresar a NovaPay →
+        </button>
+
+      </form>
+
+      <p class="auth-footer">
+        ¿Todavía no tienes cuenta?
+        <a href="{% url 'registro' %}">Crear una cuenta</a>
+      </p>
+
+      <a class="back-home" href="{% url 'inicio' %}">
+        ← Volver al inicio
+      </a>
+
+      <p class="form-note">
+        Tu cuenta tendrá acceso a las funciones que correspondan a tu tipo de usuario.
+      </p>
+
+    </section>
+  </main>
+
+</body>
+</html>

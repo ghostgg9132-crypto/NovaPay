@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Medios de pago | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container">
+    <h1>Medios de pago</h1>
+    <p>
+        NovaPay cobra a tus clientes a través de estos proveedores y luego te
+        liquida tu parte. No necesitas contratar nada por separado.
+    </p>
+
+    <div class="table-container">
+        <table>
+            <thead><tr><th>Proveedor</th><th>Qué permite</th><th>Estado</th></tr></thead>
+            <tbody>
+            {% for proveedor, activo in pasarela %}
+                <tr>
+                    <td><strong>{{ proveedor.nombre }}</strong></td>
+                    <td>{{ proveedor.descripcion }}</td>
+                    <td>
+                        {% if activo %}
+                            <span class="estado aprobada">Activo{% if proveedor.es_prueba %} · pruebas{% endif %}</span>
+                        {% else %}
+                            <span class="estado">No configurado</span>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if proveedores %}
+        <h2>Cuentas vinculadas de tu comercio</h2>
+        {% for proveedor in proveedores %}
+            <div class="panel-notice">
+                <strong>{{ proveedor.get_proveedor_display }}</strong> · {{ proveedor.get_estado_display }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <a href="{% url 'panel' %}">Volver al panel</a>
+</section>
+{% endblock %}

@@ -1,0 +1,377 @@
+import uuid
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import models, transaction
+from django.utils import timezone
+
+
+def calcular_comision(monto, porcentaje):
+    """Devuelve la comisión de NovaPay redondeada a 2 decimales."""
+    return (
+        Decimal(monto) * Decimal(porcentaje) / Decimal('100')
+    ).quantize(Decimal('0.01'))
+
+
+def comision_por_defecto():
+    return Decimal(str(getattr(settings, 'NOVAPAY_COMISION_PORCENTAJE', '20.00')))
+
+
+class EnlacePago(models.Model):
+
+    class Monedas(models.TextChoices):
+        CLP = 'CLP', 'Pesos chilenos'
+        USD = 'USD', 'Dólares estadounidenses'
+
+    class Estados(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente'
+        PAGADO = 'pagado', 'Pagado'
+        CANCELADO = 'cancelado', 'Cancelado'
+        EXPIRADO = 'expirado', 'Expirado'
+
+    comercio = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='enlaces_pago'
+    )
+
+    codigo = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False
+    )
+
+    descripcion = models.CharField(
+        max_length=200,
+        verbose_name='Descripción del cobro'
+    )
+
+    monto = models.DecimalField(max_digits=14, decimal_places=2)
+
+    moneda = models.CharField(
+        max_length=3,
+        choices=Monedas.choices,
+        default=Monedas.CLP
+    )
+
+    porcentaje_comision = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=comision_por_defecto
+    )
+
+    estado = models.CharField(
+        max_length=12,
+        choices=Estados.choices,
+        default=Estados.PENDIENTE
+    )
+
+    expira = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Fecha de expiración'
+    )
+
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Enlace de pago'
+        verbose_name_plural = 'Enlaces de pago'
+
+    @property
+    def comision_objetivo(self):
+        return calcular_comision(self.monto, self.porcentaje_comision)
+
+    @property
+    def puede_cancelarse(self):
+        return self.estado == self.Estados.PENDIENTE
+
+    @property
+    def monto_comercio_objetivo(self):
+        return self.monto - self.comision_objetivo
+
+    @property
+    def vencido(self):
+        return self.expira is not None and self.expira <= timezone.now()
+
+    def actualizar_expiracion(self):
+        """Marca el enlace como expirado si ya pasó su fecha. Devuelve True si cambió."""
+        if self.estado == self.Estados.PENDIENTE and self.vencido:
+            EnlacePago.objects.filter(
+                pk=self.pk, estado=self.Estados.PENDIENTE
+            ).update(estado=self.Estados.EXPIRADO)
+            self.estado = self.Estados.EXPIRADO
+            return True
+        return False
+
+    @property
+    def disponible_para_pago(self):
+        return self.estado == self.Estados.PENDIENTE and not self.vencido
+
+    def __str__(self):
+        return f'{self.descripcion} - {self.monto} {self.moneda}'
+
+
+class Transaccion(models.Model):
+    """Un intento de pago de un enlace a través de un proveedor."""
+
+    class Estados(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente'
+        APROBADA = 'aprobada', 'Aprobada'
+        RECHAZADA = 'rechazada', 'Rechazada'
+        ANULADA = 'anulada', 'Anulada'
+        REEMBOLSADA = 'reembolsada', 'Reembolsada'
+
+    class Metodos(models.TextChoices):
+        TARJETA = 'tarjeta', 'Tarjeta'
+        TRANSFERENCIA = 'transferencia', 'Transferencia bancaria'
+        CRIPTOMONEDA = 'criptomoneda', 'Criptomoneda'
+        OTRO = 'otro', 'Otro'
+
+    # Estados desde los que ya no se puede volver a pendiente
+    ESTADOS_FINALES = {
+        Estados.APROBADA, Estados.RECHAZADA, Estados.ANULADA, Estados.REEMBOLSADA
+    }
+
+    enlace = models.ForeignKey(
+        EnlacePago,
+        on_delete=models.PROTECT,
+        related_name='transacciones'
+    )
+
+    codigo = models.UUIDField(
+        default=uuid.uuid4,
+        unique=True,
+        editable=False
+    )
+
+    monto = models.DecimalField(
+        max_digits=14,
+        decimal_places=2
+    )
+
+    moneda = models.CharField(
+        max_length=3,
+        choices=EnlacePago.Monedas.choices
+    )
+
+    porcentaje_comision = models.DecimalField(
+        max_digits=5,
+        decimal_places=2,
+        default=Decimal('20.00')
+    )
+
+    comision = models.DecimalField(
+        max_digits=14,
+        decimal_places=2
+    )
+
+    monto_comercio = models.DecimalField(
+        max_digits=14,
+        decimal_places=2
+    )
+
+    # Lo que efectivamente se le cobra al pagador (los proveedores cobran en CLP)
+    monto_cobrado = models.DecimalField(
+        max_digits=14,
+        decimal_places=0,
+        null=True,
+        blank=True,
+        verbose_name='Monto cobrado (CLP)'
+    )
+
+    tasa_cambio = models.DecimalField(
+        max_digits=12,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        verbose_name='Dólar usado (CLP por USD)'
+    )
+
+    metodo = models.CharField(
+        max_length=20,
+        choices=Metodos.choices,
+        default=Metodos.OTRO
+    )
+
+    estado = models.CharField(
+        max_length=15,
+        choices=Estados.choices,
+        default=Estados.PENDIENTE
+    )
+
+    proveedor = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
+    # Orden de compra que se envía al proveedor (única y corta)
+    orden_compra = models.CharField(
+        max_length=26,
+        unique=True,
+        null=True,
+        blank=True
+    )
+
+    # Token o id de preferencia que entrega el proveedor al crear el pago
+    token_proveedor = models.CharField(
+        max_length=200,
+        blank=True,
+        db_index=True
+    )
+
+    # Id definitivo del pago en el proveedor (flowOrder, payment id, etc.)
+    referencia_proveedor = models.CharField(
+        max_length=150,
+        blank=True
+    )
+
+    codigo_autorizacion = models.CharField(max_length=50, blank=True)
+
+    ultimos_digitos = models.CharField(max_length=4, blank=True)
+
+    tipo_pago = models.CharField(max_length=50, blank=True)
+
+    cuotas = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    email_pagador = models.EmailField(blank=True)
+
+    detalle_estado = models.CharField(max_length=255, blank=True)
+
+    # Algo no cuadró (monto, duplicado, reembolso sin respuesta): no se liquida hasta revisarlo
+    requiere_revision = models.BooleanField(default=False)
+
+    reembolso_en_proceso = models.BooleanField(default=False)
+
+    # Hecho con credenciales de prueba: nunca se liquida
+    es_prueba = models.BooleanField(default=False)
+
+    autorizado = models.DateTimeField(null=True, blank=True)
+
+    creado = models.DateTimeField(auto_now_add=True)
+
+    actualizado = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Transacción'
+        verbose_name_plural = 'Transacciones'
+
+    def save(self, *args, **kwargs):
+        # Al crearla, hereda moneda, monto y comisión del enlace si no se indicaron
+        if self._state.adding and self.enlace_id:
+            if not self.moneda:
+                self.moneda = self.enlace.moneda
+            if self.monto is None:
+                self.monto = self.enlace.monto
+            if self.porcentaje_comision is None:
+                self.porcentaje_comision = self.enlace.porcentaje_comision
+
+        # La comisión y el neto siempre se calculan, nunca se escriben a mano
+        self.comision = calcular_comision(self.monto, self.porcentaje_comision)
+        self.monto_comercio = self.monto - self.comision
+
+        if 'update_fields' in kwargs and kwargs['update_fields'] is not None:
+            kwargs['update_fields'] = set(kwargs['update_fields']) | {
+                'comision', 'monto_comercio', 'actualizado'
+            }
+
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+
+            # Una transacción aprobada deja el cobro como pagado
+            if (
+                self.estado == self.Estados.APROBADA
+                and self.enlace.estado == EnlacePago.Estados.PENDIENTE
+            ):
+                EnlacePago.objects.filter(pk=self.enlace_id).update(
+                    estado=EnlacePago.Estados.PAGADO
+                )
+                self.enlace.estado = EnlacePago.Estados.PAGADO
+
+    @property
+    def es_final(self):
+        return self.estado in self.ESTADOS_FINALES
+
+    @property
+    def puede_reembolsarse(self):
+        # Si ya se incluyó en una liquidación, primero hay que anularla
+        return self.estado == self.Estados.APROBADA and not self.reembolso_en_proceso and not self.liquidaciones.exclude(
+            estado=Liquidacion.Estados.ANULADA
+        ).exists()
+
+    def __str__(self):
+        return f'Transacción {self.codigo} - {self.get_estado_display()}'
+
+
+class EventoPago(models.Model):
+    """Registro de auditoría de todo lo que pasa con un pago."""
+
+    transaccion = models.ForeignKey(
+        Transaccion,
+        on_delete=models.CASCADE,
+        related_name='eventos',
+        null=True,
+        blank=True
+    )
+
+    proveedor = models.CharField(max_length=30, blank=True)
+
+    tipo = models.CharField(max_length=40)
+
+    datos = models.JSONField(default=dict, blank=True)
+
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-creado']
+        verbose_name = 'Evento de pago'
+        verbose_name_plural = 'Eventos de pago'
+
+    def __str__(self):
+        return f'{self.tipo} ({self.proveedor}) {self.creado:%d/%m/%Y %H:%M}'
+
+
+class Liquidacion(models.Model):
+    """Dinero que NovaPay le transfiere al comercio por sus cobros aprobados."""
+
+    class Estados(models.TextChoices):
+        PENDIENTE = 'pendiente', 'Pendiente de transferir'
+        PAGADA = 'pagada', 'Transferida'
+        ANULADA = 'anulada', 'Anulada'
+
+    comercio = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name='liquidaciones'
+    )
+
+    codigo = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+
+    moneda = models.CharField(max_length=3, choices=EnlacePago.Monedas.choices)
+
+    monto = models.DecimalField(max_digits=14, decimal_places=2)
+
+    transacciones = models.ManyToManyField(
+        Transaccion,
+        related_name='liquidaciones'
+    )
+
+    estado = models.CharField(
+        max_length=12,
+        choices=Estados.choices,
+        default=Estados.PENDIENTE
+    )
+
+    referencia_transferencia = models.CharField(max_length=150, blank=True)
+
+    creado = models.DateTimeField(auto_now_add=True)
+
+    pagada_en = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-creado']
+        verbose_name = 'Liquidación'
+        verbose_name_plural = 'Liquidaciones'
+
+    def __str__(self):
+        return f'Liquidación {self.monto} {self.moneda} - {self.comercio}'

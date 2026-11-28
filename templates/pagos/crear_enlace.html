@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Crear cobro | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container">
+    <h1>Crear nuevo cobro</h1>
+    <p>Genera un enlace para solicitar un pago a tus clientes.</p>
+
+    <form method="POST">
+        {% csrf_token %}
+
+        {% if form.errors %}
+            <div class="error-message">
+                {{ form.errors }}
+            </div>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.descripcion.id_for_label }}">Descripción</label>
+            {{ form.descripcion }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.monto.id_for_label }}">Monto</label>
+            {{ form.monto }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.moneda.id_for_label }}">Moneda</label>
+            {{ form.moneda }}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.dias_vigencia.id_for_label }}">Vigencia en días (opcional)</label>
+            {{ form.dias_vigencia }}
+            <span class="ayuda">{{ form.dias_vigencia.help_text }}</span>
+        </div>
+
+        <button type="submit">Generar enlace de pago</button>
+    </form>
+
+    <a href="{% url 'panel' %}">Volver al panel</a>
+</section>
+{% endblock %}

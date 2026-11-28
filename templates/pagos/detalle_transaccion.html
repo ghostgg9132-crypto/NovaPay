@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block title %}Transacción {{ transaccion.orden_compra }} | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container">
+    <h1>Transacción {{ transaccion.orden_compra|default:transaccion.codigo }}</h1>
+
+    {% if transaccion.requiere_revision %}
+        <p class="mensaje warning">Este pago requiere revisión: {{ transaccion.detalle_estado }}</p>
+    {% endif %}
+
+    <dl class="datos-lista">
+        <dt>Estado</dt><dd><span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span></dd>
+        <dt>Cobro</dt><dd>{{ transaccion.enlace.descripcion }}</dd>
+        <dt>Monto</dt><dd>{{ transaccion.monto }} {{ transaccion.moneda }}</dd>
+        {% if transaccion.monto_cobrado %}<dt>Cobrado al cliente</dt><dd>${{ transaccion.monto_cobrado|floatformat:"0g" }} CLP{% if transaccion.tasa_cambio %} (dólar ${{ transaccion.tasa_cambio }}){% endif %}</dd>{% endif %}
+        <dt>Comisión NovaPay</dt><dd>{{ transaccion.comision }} {{ transaccion.moneda }} ({{ transaccion.porcentaje_comision|floatformat:"-2" }}%)</dd>
+        <dt>Para tu comercio</dt><dd>{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</dd>
+        <dt>Medio de pago</dt><dd>{{ transaccion.proveedor|default:"—" }}{% if transaccion.tipo_pago %} · {{ transaccion.tipo_pago }}{% endif %}</dd>
+        {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd>**** {{ transaccion.ultimos_digitos }}</dd>{% endif %}
+        {% if transaccion.codigo_autorizacion %}<dt>Autorización</dt><dd>{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
+        {% if transaccion.referencia_proveedor %}<dt>Referencia del proveedor</dt><dd>{{ transaccion.referencia_proveedor }}</dd>{% endif %}
+        {% if transaccion.email_pagador %}<dt>Correo del cliente</dt><dd>{{ transaccion.email_pagador }}</dd>{% endif %}
+        <dt>Creada</dt><dd>{{ transaccion.creado|date:"d/m/Y H:i" }}</dd>
+        {% if transaccion.autorizado %}<dt>Autorizada</dt><dd>{{ transaccion.autorizado|date:"d/m/Y H:i" }}</dd>{% endif %}
+        {% if transaccion.detalle_estado %}<dt>Detalle</dt><dd>{{ transaccion.detalle_estado }}</dd>{% endif %}
+    </dl>
+
+    {% if transaccion.puede_reembolsarse %}
+        <form method="POST" action="{% url 'reembolsar_transaccion' transaccion.codigo %}"
+              onsubmit="return confirm('¿Devolver el total de este pago al cliente? No se puede deshacer.');">
+            {% csrf_token %}
+            <button type="submit" class="btn peligro">Reembolsar al cliente</button>
+        </form>
+    {% endif %}
+
+    {% if eventos %}
+        <h2>Historial</h2>
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Fecha</th><th>Evento</th><th>Origen</th></tr></thead>
+                <tbody>
+                {% for evento in eventos %}
+                    <tr><td>{{ evento.creado|date:"d/m/Y H:i:s" }}</td><td>{{ evento.tipo }}</td><td>{{ evento.proveedor }}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <a href="{% url 'mis_transacciones' %}">Volver a mis transacciones</a>
+</section>
+{% endblock %}

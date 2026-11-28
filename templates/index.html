@@ -1,0 +1,257 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="NovaPay: plataforma de pagos para comercios y clientes.">
+  <title>NovaPay | Pagos sin fronteras</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'styles.css' %}">
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="{% url 'inicio' %}">
+      <span class="brand-mark">N</span> nova<span>pay</span>
+    </a>
+
+    <nav class="nav-links">
+      <a href="#soluciones">Soluciones</a>
+      <a href="#medios">Medios de pago</a>
+      <a href="#comisiones">Comisiones</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a class="login-link" href="{% url 'login' %}">Iniciar sesión</a>
+      <a class="nav-cta" href="{% url 'registro' %}">Crear cuenta ↗️</a>
+    </div>
+
+    <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+  </header>
+
+  <main>
+
+    <section class="hero">
+      <div class="hero-copy">
+        <div class="eyebrow">
+          <span class="pulse"></span>
+          PAGOS PARA UN MUNDO SIN FRONTERAS
+        </div>
+
+        <h1>Tu negocio.<br><span>Sin límites.</span></h1>
+
+        <p class="hero-text">
+          Una plataforma para gestionar cobros, conectar distintos medios de pago y vender a clientes de diferentes países desde un solo lugar.
+        </p>
+
+        <div class="hero-actions">
+          <a class="button button-primary" href="{% url 'registro' %}">
+            Crear mi cuenta ↗️
+          </a>
+          <a class="text-link" href="#soluciones">
+            Conocer la plataforma ↓
+          </a>
+        </div>
+
+        <div class="hero-note">
+          <span class="note-check">✓</span>
+          Una experiencia de pago simple para tus clientes.
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="orb orb-one"></div>
+        <div class="orb orb-two"></div>
+
+        <div class="dashboard-card">
+          <div class="dash-top">
+            <div>
+              <span class="dash-label">VISTA DE EJEMPLO</span>
+              <h3>Resumen de pagos</h3>
+            </div>
+            <span class="live-dot">● DEMO</span>
+          </div>
+
+          <div class="balance-label">Volumen procesado</div>
+          <div class="balance">$ 8.450.000 <small>CLP</small></div>
+
+          <div class="balance-foot">
+            <span class="trend">↗️ Ejemplo ilustrativo</span>
+            <span>Últimos 30 días</span>
+          </div>
+
+          <div class="chart">
+            <div class="chart-bars">
+              <i style="height:35%"></i>
+              <i style="height:52%"></i>
+              <i style="height:43%"></i>
+              <i style="height:68%"></i>
+              <i style="height:55%"></i>
+              <i style="height:82%"></i>
+              <i style="height:72%"></i>
+              <i style="height:100%"></i>
+              <i style="height:78%"></i>
+              <i style="height:90%"></i>
+              <i style="height:70%"></i>
+              <i style="height:96%"></i>
+            </div>
+            <div class="chart-days">
+              <span>LUN</span><span>MAR</span><span>MIÉ</span>
+              <span>JUE</span><span>VIE</span><span>SÁB</span><span>DOM</span>
+            </div>
+          </div>
+
+          <div class="dash-divider"></div>
+
+          <div class="payment-row">
+            <span class="payment-icon card-icon">▰</span>
+            <div><b>Tarjetas</b><small>Crédito y débito</small></div>
+            <strong>Por integrar</strong>
+          </div>
+
+          <div class="payment-row">
+            <span class="payment-icon bank-icon">⌂</span>
+            <div><b>Transferencias</b><small>Según país y proveedor</small></div>
+            <strong>Por integrar</strong>
+          </div>
+
+          <div class="payment-row">
+            <span class="payment-icon crypto-icon">₿</span>
+            <div><b>Criptomonedas</b><small>Según proveedor</small></div>
+            <strong>Por integrar</strong>
+          </div>
+        </div>
+
+        <div class="floating-chip">
+          <span class="chip-icon">↗️</span>
+          <div>
+            <b>Un solo panel</b>
+            <small>Control centralizado</small>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="trust-strip">
+      <span>DISEÑADA PARA CONECTAR</span>
+      <div>
+        <b>Chile</b><i>•</i>
+        <b>Latinoamérica</b><i>•</i>
+        <b>Mercados internacionales</b>
+      </div>
+    </section>
+
+    <section class="section" id="soluciones">
+      <div class="section-heading">
+        <div class="eyebrow">UNA PLATAFORMA, MUCHAS POSIBILIDADES</div>
+        <h2>Cobra de forma simple.<br><span>Administra con claridad.</span></h2>
+        <p>Una plataforma pensada para comercios que quieren gestionar sus cobros desde un mismo lugar.</p>
+      </div>
+
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-symbol">↗️</div>
+          <h3>Links de pago</h3>
+          <p>Crea enlaces de cobro para compartir por WhatsApp, redes sociales o tu propia página web.</p>
+          <span class="tag">EN DESARROLLO</span>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-symbol">◎</div>
+          <h3>Varios medios de pago</h3>
+          <p>Prepararemos integraciones con tarjetas, transferencias y proveedores de criptomonedas compatibles.</p>
+          <span class="tag">EN DESARROLLO</span>
+        </article>
+
+        <article class="feature-card">
+          <div class="feature-symbol">▤</div>
+          <h3>Panel de control</h3>
+          <p>Consulta operaciones, estados de pago, comercios y comisiones desde tu cuenta.</p>
+          <span class="tag">EN DESARROLLO</span>
+        </article>
+      </div>
+    </section>
+
+    <section class="payment-section" id="medios">
+      <div>
+        <div class="eyebrow">MÉTODOS DE PAGO</div>
+        <h2>Distintas formas<br>de <span>pagar y cobrar.</span></h2>
+        <p>Los métodos disponibles dependerán de los proveedores, países, monedas y aprobaciones que integremos.</p>
+      </div>
+
+      <div class="method-list">
+        <div class="method">
+          <span class="method-symbol">▰</span>
+          <div><b>Tarjetas</b><small>Crédito y débito nacionales e internacionales compatibles</small></div>
+          <span class="method-arrow">↗️</span>
+        </div>
+
+        <div class="method">
+          <span class="method-symbol">⌂</span>
+          <div><b>Transferencias bancarias</b><small>Opciones locales e internacionales según cobertura</small></div>
+          <span class="method-arrow">↗️</span>
+        </div>
+
+        <div class="method">
+          <span class="method-symbol">₿</span>
+          <div><b>Criptomonedas</b><small>Activos y redes que admita el proveedor elegido</small></div>
+          <span class="method-arrow">↗️</span>
+        </div>
+
+        <div class="method">
+          <span class="method-symbol">＄</span>
+          <div><b>Pesos chilenos y dólares</b><small>Conversión de moneda con tipo de cambio informado</small></div>
+          <span class="method-arrow">↗️</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="commission-section" id="comisiones">
+      <div class="commission-copy">
+        <div class="eyebrow">MODELO DE NEGOCIO</div>
+        <h2>Una comisión clara.<br><span>Todo bajo control.</span></h2>
+        <p>El modelo inicial contempla una comisión objetivo del 20% por operación, sujeta a los costos de procesamiento y a la configuración legal y comercial.</p>
+      </div>
+
+      <div class="commission-card">
+        <span class="commission-label">COMISIÓN OBJETIVO</span>
+        <div class="commission-number">20<small>%</small></div>
+        <p>Por operación, sujeto a configuración y validación.</p>
+        <div class="commission-line"></div>
+        <div class="commission-foot">
+          <span>Modelo de referencia</span>
+          <span>Configurable</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="contact-section" id="contacto">
+      <div>
+        <div class="eyebrow">EL PRIMER PASO</div>
+        <h2>Construyamos tu<br><span>plataforma de pagos.</span></h2>
+        <p>Registra tu comercio y prepárate para gestionar tus cobros desde NovaPay.</p>
+      </div>
+
+      <a class="button button-light" href="{% url 'registro' %}">
+        Crear cuenta ↗️
+      </a>
+    </section>
+
+  </main>
+
+  <footer>
+    <a class="brand footer-brand" href="{% url 'inicio' %}">
+      <span class="brand-mark">N</span> nova<span>pay</span>
+    </a>
+    <p>©️ 2026 NovaPay. Nombre e identidad provisionales.</p>
+    <span>Plataforma en desarrollo · No procesa pagos reales.</span>
+  </footer>
+
+  <script src="{% static 'script.js' %}"></script>
+</body>
+</html>

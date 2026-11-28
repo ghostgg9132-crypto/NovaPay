@@ -1,0 +1,7 @@
+[Unit]
+Description=NovaPay: respaldo diario de la base de datos
+
+[Service]
+Type=oneshot
+User=postgres
+ExecStart=/bin/bash -c 'mkdir -p /var/backups/novapay && pg_dump novapay | gzip > /var/backups/novapay/novapay-$(date +%%F).sql.gz && find /var/backups/novapay -name "*.sql.gz" -mtime +14 -delete'

@@ -1,0 +1,111 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Crear cuenta | NovaPay</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="{% static 'styles.css' %}">
+</head>
+
+<body class="auth-page">
+
+  <header class="auth-header">
+    <a class="brand" href="{% url 'inicio' %}">
+      <span class="brand-mark">N</span> nova<span>pay</span>
+    </a>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card">
+
+      <div class="eyebrow">ÚNETE A NOVAPAY</div>
+
+      <h1>Crear cuenta</h1>
+
+      <p class="auth-description">
+        Registra tu comercio para comenzar a preparar tus cobros.
+      </p>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="form-message" role="alert">
+            {{ message }}
+          </div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="POST" action="{% url 'registro' %}">
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="form-message" role="alert">
+            {{ form.non_field_errors }}
+          </div>
+        {% endif %}
+
+        <div class="form-group">
+          <label for="{{ form.nombre_comercio.id_for_label }}">Nombre del comercio</label>
+          {{ form.nombre_comercio }}
+          {{ form.nombre_comercio.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.rut.id_for_label }}">RUT del comercio</label>
+          {{ form.rut }}
+          {{ form.rut.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.email.id_for_label }}">Correo electrónico</label>
+          {{ form.email }}
+          {{ form.email.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.telefono.id_for_label }}">Teléfono</label>
+          {{ form.telefono }}
+          {{ form.telefono.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.password1.id_for_label }}">Contraseña</label>
+          {{ form.password1 }}
+          {{ form.password1.errors }}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.password2.id_for_label }}">Confirmar contraseña</label>
+          {{ form.password2 }}
+          {{ form.password2.errors }}
+        </div>
+
+        <button type="submit" class="button button-primary auth-button">
+          Crear mi cuenta →
+        </button>
+
+      </form>
+
+      <p class="auth-footer">
+        ¿Ya tienes una cuenta?
+        <a href="{% url 'login' %}">Iniciar sesión</a>
+      </p>
+
+      <a class="back-home" href="{% url 'inicio' %}">
+        ← Volver al inicio
+      </a>
+
+      <p class="form-note">
+        Tus credenciales se gestionan mediante el sistema de autenticación de NovaPay.
+      </p>
+
+    </section>
+  </main>
+
+</body>
+</html>

@@ -1,0 +1,143 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración | NovaPay</title>
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+    <style>
+        body { margin:0; background:#f3f5fa; color:#172033; font-family:'DM Sans',sans-serif; }
+        .admin-header { background:#101827; color:white; padding:20px 5%; display:flex; justify-content:space-between; align-items:center; }
+        .admin-brand { color:white; text-decoration:none; font-size:25px; font-weight:800; }
+        .admin-brand span { color:#55d6be; }
+        .admin-header a.logout { color:white; text-decoration:none; }
+        .admin-container { width:90%; max-width:1300px; margin:35px auto; }
+        .admin-welcome h1 { margin:0 0 8px; font-size:30px; }
+        .admin-welcome p { color:#718096; }
+        .admin-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin:25px 0; }
+        .admin-card { background:white; padding:23px; border-radius:15px; box-shadow:0 5px 22px #14213d0b; }
+        .admin-card small { color:#718096; }
+        .admin-card h2 { font-size:28px; margin:12px 0 5px; }
+        .admin-section { background:white; padding:25px; border-radius:15px; margin-bottom:22px; box-shadow:0 5px 22px #14213d0b; }
+        .admin-section h2 { font-size:20px; margin:0 0 20px; }
+        .admin-table { width:100%; border-collapse:collapse; }
+        .admin-table th,.admin-table td { padding:14px 10px; text-align:left; border-bottom:1px solid #edf0f5; font-size:13px; }
+        .admin-table th { color:#718096; }
+        .admin-button { display:inline-block; padding:11px 17px; background:#101827; color:white; border-radius:8px; text-decoration:none; font-size:13px; }
+        .admin-notice { background:#fff4dc; color:#805b00; padding:15px; border-radius:10px; font-size:13px; }
+        .admin-footer { text-align:center; padding:25px; color:#8993a4; font-size:12px; }
+        @media(max-width:850px) { .admin-stats { grid-template-columns:repeat(2,1fr); } }
+        @media(max-width:520px) {
+            .admin-header { align-items:flex-start; flex-direction:column; gap:15px; }
+            .admin-stats { grid-template-columns:1fr; }
+            .admin-container { width:92%; }
+            .admin-table { min-width:650px; }
+            .admin-table-scroll { overflow-x:auto; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="admin-header">
+    <a href="{% url 'admin_panel' %}" class="admin-brand">N nova<span>pay</span></a>
+    <div>
+        <span>{{ request.user.email }}</span>
+        &nbsp; | &nbsp;
+        <form method="POST" action="{% url 'logout' %}" class="logout-form">
+            {% csrf_token %}
+            <button type="submit" class="link-button logout">Cerrar sesión</button>
+        </form>
+    </div>
+</header>
+
+<main class="admin-container">
+
+    <section class="admin-welcome">
+        <h1>Panel de administración 👑</h1>
+        <p>Control general de la plataforma NovaPay.</p>
+    </section>
+
+    <section class="admin-stats">
+        <article class="admin-card">
+            <small>Comercios registrados</small>
+            <h2>{{ total_comercios }}</h2>
+            <small>Cuentas de comercio</small>
+        </article>
+
+        <article class="admin-card">
+            <small>Administradores</small>
+            <h2>{{ total_administradores }}</h2>
+            <small>Cuentas administrativas</small>
+        </article>
+
+        <article class="admin-card">
+            <small>Comisión objetivo</small>
+            <h2>20%</h2>
+            <small>Modelo inicial de NovaPay</small>
+        </article>
+
+        <article class="admin-card">
+            <small>Estado de plataforma</small>
+            <h2>Desarrollo</h2>
+            <small>Pagos reales no habilitados</small>
+        </article>
+    </section>
+
+    <section class="admin-section">
+        <h2>Comercios registrados</h2>
+
+        <div class="admin-table-scroll">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Comercio</th>
+                        <th>RUT</th>
+                        <th>Correo</th>
+                        <th>Teléfono</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for comercio in comercios %}
+                    <tr>
+                        <td>{{ comercio.nombre_comercio|default:"Sin nombre" }}</td>
+                        <td>{{ comercio.rut|default:"No registrado" }}</td>
+                        <td>{{ comercio.email }}</td>
+                        <td>{{ comercio.telefono|default:"No registrado" }}</td>
+                        <td>
+                            {% if comercio.is_active %}
+                                Activo
+                            {% else %}
+                                Inactivo
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5">Todavía no hay comercios registrados.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="admin-section">
+        <h2>Administración del sistema</h2>
+        <p>Desde aquí puedes acceder a la administración interna de Django para gestionar los registros.</p>
+        <a href="/admin/" class="admin-button">Abrir administración de Django ↗</a>
+    </section>
+
+    <div class="admin-notice">
+        Los saldos, pagos, transferencias y comisiones reales se habilitarán cuando integremos los proveedores de procesamiento y sus confirmaciones de pago.
+    </div>
+
+</main>
+
+<footer class="admin-footer">
+    © 2026 NovaPay · Panel administrativo · Plataforma en desarrollo.
+</footer>
+
+</body>
+</html>

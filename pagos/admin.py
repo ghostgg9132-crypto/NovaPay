@@ -1,0 +1,176 @@
+from django.contrib import admin, messages
+from django.utils import timezone
+
+from . import servicios
+from .models import EnlacePago, EventoPago, Liquidacion, Transaccion
+
+
+@admin.register(EnlacePago)
+class EnlacePagoAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'descripcion',
+        'comercio',
+        'monto',
+        'moneda',
+        'porcentaje_comision',
+        'estado',
+        'expira',
+        'creado',
+    )
+
+    list_filter = (
+        'estado',
+        'moneda',
+        'creado',
+    )
+
+    search_fields = (
+        'descripcion',
+        'comercio__email',
+        'codigo',
+    )
+
+    readonly_fields = (
+        'codigo',
+        'creado',
+    )
+
+
+class EventoPagoInline(admin.TabularInline):
+    model = EventoPago
+    extra = 0
+    can_delete = False
+    readonly_fields = ('tipo', 'proveedor', 'datos', 'creado')
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Transaccion)
+class TransaccionAdmin(admin.ModelAdmin):
+
+    list_display = (
+        'orden_compra',
+        'enlace',
+        'monto',
+        'moneda',
+        'monto_cobrado',
+        'comision',
+        'proveedor',
+        'estado',
+        'requiere_revision',
+        'creado',
+    )
+
+    list_filter = (
+        'estado',
+        'proveedor',
+        'requiere_revision',
+        'moneda',
+        'creado',
+    )
+
+    search_fields = (
+        'codigo',
+        'orden_compra',
+        'referencia_proveedor',
+        'token_proveedor',
+        'enlace__descripcion',
+        'enlace__comercio__email',
+        'email_pagador',
+    )
+
+    # Los datos de un pago real no se editan a mano: solo se consultan
+    readonly_fields = [f.name for f in Transaccion._meta.fields]
+
+    inlines = [EventoPagoInline]
+
+    actions = ['consultar_en_proveedor', 'marcar_revisada', 'confirmar_reembolso']
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    @admin.action(description='Consultar estado en el proveedor')
+    def consultar_en_proveedor(self, request, queryset):
+        from . import proveedores
+        for transaccion in queryset:
+            proveedor = proveedores.obtener_cualquiera(transaccion.proveedor)
+            if proveedor is None:
+                continue
+            try:
+                resultado = proveedor.consultar(transaccion)
+            except proveedores.ErrorProveedor as exc:
+                self.message_user(request, f'{transaccion.orden_compra}: {exc}', messages.ERROR)
+                continue
+            servicios.aplicar_resultado(transaccion.pk, resultado, 'admin')
+        self.message_user(request, 'Consulta terminada.')
+
+    @admin.action(description='Marcar como revisada (vuelve a ser liquidable si está aprobada)')
+    def marcar_revisada(self, request, queryset):
+        bloqueadas = 0
+        for t in queryset.filter(requiere_revision=True):
+            duplicado = t.estado == Transaccion.Estados.APROBADA and t.enlace.transacciones.filter(
+                estado=Transaccion.Estados.APROBADA
+            ).exclude(pk=t.pk).exists()
+            if duplicado or t.reembolso_en_proceso:
+                bloqueadas += 1
+                continue
+            Transaccion.objects.filter(pk=t.pk).update(requiere_revision=False)
+        if bloqueadas:
+            self.message_user(
+                request,
+                f'{bloqueadas} pago(s) duplicados o con reembolso en curso no se liberaron: '
+                'reembólsalos o confirma el reembolso primero.',
+                messages.WARNING,
+            )
+
+    @admin.action(description='Confirmar reembolso (ya verificado en el panel del proveedor)')
+    def confirmar_reembolso(self, request, queryset):
+        n = 0
+        for t in queryset.filter(estado=Transaccion.Estados.APROBADA, reembolso_en_proceso=True):
+            servicios.confirmar_reembolso(t.pk, 'Reembolso confirmado manualmente en el admin.')
+            n += 1
+        self.message_user(request, f'{n} reembolso(s) confirmados.')
+
+
+@admin.register(EventoPago)
+class EventoPagoAdmin(admin.ModelAdmin):
+    list_display = ('tipo', 'proveedor', 'transaccion', 'creado')
+    list_filter = ('tipo', 'proveedor')
+    readonly_fields = ('transaccion', 'proveedor', 'tipo', 'datos', 'creado')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Liquidacion)
+class LiquidacionAdmin(admin.ModelAdmin):
+    list_display = ('comercio', 'monto', 'moneda', 'estado', 'creado', 'pagada_en')
+    list_filter = ('estado', 'moneda')
+    search_fields = ('comercio__email', 'codigo', 'referencia_transferencia')
+    # El estado solo cambia con las acciones de abajo, que validan la transición
+    readonly_fields = ('codigo', 'comercio', 'moneda', 'monto', 'transacciones', 'estado', 'creado', 'pagada_en')
+    fields = readonly_fields[:6] + ('referencia_transferencia', 'pagada_en')
+    actions = ['marcar_pagada', 'anular']
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.action(description='Marcar como transferida')
+    def marcar_pagada(self, request, queryset):
+        n = queryset.filter(estado=Liquidacion.Estados.PENDIENTE).update(
+            estado=Liquidacion.Estados.PAGADA, pagada_en=timezone.now()
+        )
+        self.message_user(request, f'{n} liquidación(es) marcadas como transferidas.')
+
+    @admin.action(description='Anular (los pagos vuelven al saldo del comercio)')
+    def anular(self, request, queryset):
+        n = queryset.filter(estado=Liquidacion.Estados.PENDIENTE).update(estado=Liquidacion.Estados.ANULADA)
+        self.message_user(request, f'{n} liquidación(es) anuladas.')

@@ -1,0 +1,99 @@
+# NovaPay
+
+Pasarela de pagos en Django para comercios chilenos. El comercio crea un
+enlace de cobro, su cliente paga con **Webpay Plus**, **Flow** o
+**Mercado Pago**, y NovaPay registra el pago, descuenta su comisión y lleva
+el saldo que le debe liquidar al comercio.
+
+## Ejecutar en local (Windows)
+
+```powershell
+copy .env.example .env      # solo la primera vez (deja NOVAPAY_DEBUG=1)
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
+
+Abre http://127.0.0.1:8000, crea una cuenta de comercio, crea un cobro y
+abre su enlace para pagarlo. En local funcionan dos medios de prueba:
+
+- **Webpay Plus (integración de Transbank)**, sin dinero real:
+  - VISA `4051 8856 0044 6623`, CVV `123`, cualquier fecha futura → **aprobada**
+  - Mastercard `5186 0595 5959 0568`, CVV `123` → **rechazada**
+  - Cuando pida autenticación: RUT `11.111.111-1`, clave `123`
+- **Simulador**: aprueba o rechaza con un botón, sin internet.
+
+Para comprobar que las credenciales de cada proveedor funcionan contra sus
+APIs reales (sin cobrar nada):
+
+```powershell
+python manage.py verificar_proveedores
+```
+
+## Pruebas automáticas
+
+```powershell
+python manage.py test
+```
+
+## Cómo funciona un pago (reglas de seguridad)
+
+1. El cliente abre `/pagos/pagar/<código>/`, elige el medio y paga.
+2. Se crea una `Transaccion` pendiente con una orden de compra única y se
+   redirige al proveedor.
+3. Al volver (retorno) o cuando el proveedor avisa (webhook), NovaPay
+   **consulta la API del proveedor**. Nunca confía en lo que manda el navegador.
+4. Solo se aprueba si la orden de compra y el monto coinciden con lo cobrado.
+5. Es idempotente: confirmar dos veces el mismo pago no tiene efecto. Un
+   segundo pago sobre un cobro ya pagado se reembolsa solo.
+6. Un pago que se aprueba tarde (después de anulado) se recupera, y un
+   contracargo o reembolso hecho fuera de NovaPay saca el pago de la liquidación.
+7. **En producción los proveedores en modo prueba quedan bloqueados**, y
+   ningún pago de prueba se liquida nunca.
+8. Los reembolsos se marcan "en proceso" antes de llamar al proveedor. Si
+   no hay respuesta, quedan bloqueados para revisión manual (/admin).
+
+Todo queda registrado en **Eventos de pago** (en /admin).
+
+## Publicar en un VPS de Hostinger (Ubuntu 24.04)
+
+1. Sube el proyecto a tu GitHub (sin `.env` ni `db.sqlite3`; ya están en `.gitignore`).
+2. En hPanel, apunta el dominio al VPS: registros **A** de `@` y `www` con la IP del VPS.
+3. Entra al VPS por SSH como root y ejecuta:
+
+```bash
+git clone https://github.com/Gervasio02/NovaPay.git /opt/novapay
+bash /opt/novapay/deploy/instalar_vps.sh novatiendabbl.tech
+cd /opt/novapay && sudo -u novapay venv/bin/python manage.py createsuperuser
+```
+
+El script instala PostgreSQL, nginx, HTTPS (Let's Encrypt), firewall,
+actualizaciones de seguridad automáticas, la conciliación de pagos cada 15
+minutos y un respaldo diario de la base de datos (14 días, en
+`/var/backups/novapay`). Crea `/opt/novapay/.env` con claves aleatorias.
+
+Para publicar cambios: `bash /opt/novapay/deploy/actualizar.sh`
+(corre las pruebas antes de reiniciar).
+
+## Pasar a cobrar dinero real
+
+1. Contrata el producto con cada proveedor y obtén sus credenciales de producción:
+   - **Transbank**: código de comercio y API Key de Webpay Plus. Como NovaPay
+     cobra a nombre de varios comercios, pregunta a tu ejecutivo si corresponde
+     Webpay Plus **Mall**.
+   - **Flow**: apiKey y secretKey de www.flow.cl.
+   - **Mercado Pago**: Access Token de producción (`APP_USR-...`).
+2. Ponlas en `/opt/novapay/.env` (`WEBPAY_AMBIENTE=produccion`,
+   `FLOW_AMBIENTE=produccion`), quita `WEBPAY_HABILITADO=0` y ejecuta
+   `systemctl restart novapay`.
+3. Ejecuta `venv/bin/python manage.py verificar_proveedores` en el VPS:
+   debe decir **PRODUCCIÓN** y OK para cada uno.
+4. Haz un pago real pequeño, revisa el comprobante y reembólsalo desde el panel.
+5. Revisa con un abogado si recibir dinero y liquidarlo a terceros requiere
+   registro ante la CMF (Ley Fintec).
+
+Las liquidaciones de cobros en USD se registran en USD aunque el cliente
+pague en CLP: al transferir, usa el dólar del día (hay riesgo cambiario).

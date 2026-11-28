@@ -1,0 +1,14 @@
+[Unit]
+Description=NovaPay (gunicorn)
+After=network.target postgresql.service
+
+[Service]
+User=novapay
+Group=novapay
+WorkingDirectory=/opt/novapay
+ExecStart=/opt/novapay/venv/bin/gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3 --timeout 60 --access-logfile -
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

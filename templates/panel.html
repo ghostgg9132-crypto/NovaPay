@@ -1,0 +1,492 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel | NovaPay</title>
+    <link rel="stylesheet" href="{% static 'styles.css' %}">
+
+    <style>
+        .panel-page {
+            min-height: 100vh;
+            background: #f5f7fb;
+            color: #172033;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 5%;
+            background: #101827;
+            color: white;
+        }
+
+        .panel-header .brand {
+            color: white;
+            text-decoration: none;
+            font-size: 24px;
+            font-weight: 800;
+        }
+
+        .panel-header .brand span:last-child {
+            color: #55d6be;
+        }
+
+        .panel-user {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .panel-user a,
+        .panel-user .link-button {
+            color: white;
+            text-decoration: none;
+        }
+
+        .panel-container {
+            width: 90%;
+            max-width: 1250px;
+            margin: 35px auto;
+        }
+
+        .panel-welcome {
+            margin-bottom: 28px;
+        }
+
+        .panel-welcome h1 {
+            font-size: 30px;
+            margin: 0 0 8px;
+        }
+
+        .panel-welcome p {
+            color: #718096;
+            margin: 0;
+        }
+
+        .panel-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-bottom: 28px;
+        }
+
+        .panel-card {
+            background: white;
+            padding: 23px;
+            border-radius: 15px;
+            box-shadow: 0 5px 22px #14213d0b;
+        }
+
+        .panel-card small {
+            color: #718096;
+        }
+
+        .panel-card h2 {
+            font-size: 27px;
+            margin: 12px 0 5px;
+            overflow-wrap: anywhere;
+        }
+
+        .panel-card p {
+            color: #718096;
+            font-size: 13px;
+            margin: 0;
+        }
+
+        .panel-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 22px;
+            box-shadow: 0 5px 22px #14213d0b;
+        }
+
+        .panel-section h2 {
+            margin: 0 0 18px;
+            font-size: 20px;
+        }
+
+        .panel-actions {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .panel-action {
+            border: 1px solid #e8edf3;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .panel-action h3 {
+            margin: 0 0 8px;
+            font-size: 16px;
+        }
+
+        .panel-action p {
+            color: #718096;
+            font-size: 13px;
+            margin: 0 0 15px;
+        }
+
+        .panel-status {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 6px 10px;
+            background: #fff4dc;
+            color: #946200;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .panel-button {
+            display: inline-block;
+            background: #101827;
+            color: white;
+            text-decoration: none;
+            padding: 11px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 5px;
+            transition: 0.2s;
+        }
+
+        .panel-button:hover {
+            background: #55bfae;
+            color: #101827;
+        }
+
+        .panel-button.secondary {
+            background: #eaf8f5;
+            color: #176b5d;
+        }
+
+        .panel-button.secondary:hover {
+            background: #d3f1e9;
+        }
+
+        .panel-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .panel-table th,
+        .panel-table td {
+            text-align: left;
+            padding: 14px 10px;
+            border-bottom: 1px solid #edf0f5;
+            font-size: 13px;
+        }
+
+        .panel-table th {
+            color: #718096;
+        }
+
+        .panel-notice {
+            background: #eaf8f5;
+            color: #176b5d;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-top: 20px;
+        }
+
+        .panel-footer {
+            text-align: center;
+            padding: 25px;
+            color: #8993a4;
+            font-size: 12px;
+        }
+
+        @media(max-width: 850px) {
+            .panel-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .panel-actions {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media(max-width: 520px) {
+            .panel-header {
+                align-items: flex-start;
+                gap: 15px;
+                flex-direction: column;
+            }
+
+            .panel-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .panel-container {
+                width: 92%;
+            }
+
+            .panel-table {
+                min-width: 600px;
+            }
+
+            .table-scroll {
+                overflow-x: auto;
+            }
+        }
+    </style>
+</head>
+
+<body class="panel-page">
+
+<header class="panel-header">
+    <a class="brand" href="{% url 'panel' %}">
+        N nova<span>pay</span>
+    </a>
+
+    <div class="panel-user">
+        <span>{{ request.user.email }}</span>
+        <form method="POST" action="{% url 'logout' %}" class="logout-form">
+            {% csrf_token %}
+            <button type="submit" class="link-button ">Cerrar sesión ↗️</button>
+        </form>
+    </div>
+</header>
+
+<main class="panel-container">
+
+    <section class="panel-welcome">
+        <h1>Bienvenido a NovaPay 👋</h1>
+        <p>Administra tu comercio y consulta la actividad de tu cuenta.</p>
+    </section>
+
+    <!-- ESTADÍSTICAS -->
+    <section class="panel-grid">
+
+        {% for moneda, monto in saldo_por_liquidar %}
+        <article class="panel-card">
+            <small>Saldo por liquidar ({{ moneda }})</small>
+            <h2>{{ monto|floatformat:2 }} {{ moneda }}</h2>
+            <p><a href="{% url 'mis_liquidaciones' %}">Ver liquidaciones</a></p>
+        </article>
+        {% empty %}
+        <article class="panel-card">
+            <small>Saldo por liquidar</small>
+            <h2>$ 0</h2>
+            <p>Aún no hay pagos aprobados sin liquidar</p>
+        </article>
+        {% endfor %}
+
+        <article class="panel-card">
+            <small>Enlaces de cobro</small>
+            <h2>{{ total_enlaces }}</h2>
+            <p>Total de enlaces creados</p>
+        </article>
+
+        <article class="panel-card">
+            <small>Cobros pendientes</small>
+            <h2>{{ enlaces_pendientes }}</h2>
+            <p>Solicitudes pendientes de pago</p>
+        </article>
+
+        <article class="panel-card">
+            <small>Transacciones registradas</small>
+            <h2>{{ total_transacciones }}</h2>
+            <p>Movimientos registrados</p>
+        </article>
+
+        <article class="panel-card">
+            <small>Transacciones aprobadas</small>
+            <h2>{{ transacciones_aprobadas }}</h2>
+            <p>Registros marcados como aprobados</p>
+        </article>
+
+        {% for total in totales_por_moneda %}
+        <article class="panel-card">
+            <small>Procesado en {{ total.moneda }}</small>
+            <h2>{{ total.total_procesado|floatformat:2 }} {{ total.moneda }}</h2>
+            <p>
+                {{ total.cantidad }} aprobada{{ total.cantidad|pluralize }} ·
+                comisión {{ total.total_comisiones|floatformat:2 }} ·
+                comercio {{ total.total_comercio|floatformat:2 }}
+            </p>
+        </article>
+        {% empty %}
+        <article class="panel-card">
+            <small>Total procesado</small>
+            <h2>0</h2>
+            <p>Aún no hay transacciones aprobadas</p>
+        </article>
+        {% endfor %}
+
+        <article class="panel-card">
+            <small>Comisión NovaPay</small>
+            <h2>{{ comision_porcentaje }}%</h2>
+            <p>Se descuenta de cada pago aprobado</p>
+        </article>
+
+    </section>
+
+    <!-- HERRAMIENTAS -->
+    <section class="panel-section">
+
+        <h2>Herramientas de tu comercio</h2>
+
+        <div class="panel-actions">
+
+            <article class="panel-action">
+                <h3>🔗 Enlaces de pago</h3>
+
+                <p>
+                    Crea cobros para tus clientes y comparte
+                    los enlaces generados.
+                </p>
+
+                <a class="panel-button" href="{% url 'crear_enlace' %}">
+                    Crear nuevo cobro
+                </a>
+
+                <br>
+
+                <a class="panel-button secondary" href="{% url 'mis_enlaces' %}">
+                    Ver mis cobros
+                </a>
+
+                <span class="panel-status">
+                    GENERACIÓN DISPONIBLE
+                </span>
+            </article>
+
+            <article class="panel-action">
+                <h3>💱 Conversión de moneda</h3>
+
+                <p>
+                    Convierte dólares estadounidenses a pesos chilenos
+                    y viceversa utilizando el tipo de cambio de referencia.
+                </p>
+
+                <a class="panel-button" href="{% url 'conversion_moneda' %}">
+                    Abrir conversor
+                </a>
+
+                <span class="panel-status">
+                    CONVERSIÓN DISPONIBLE
+                </span>
+            </article>
+
+            <article class="panel-action">
+                <h3>📊 Transacciones</h3>
+
+                <p>
+                    Consulta los movimientos, estados y
+                    comisiones asociadas a tu comercio.
+                </p>
+
+                <a class="panel-button" href="{% url 'mis_transacciones' %}">
+                    Ver transacciones
+                </a>
+
+                <span class="panel-status">
+                    HISTORIAL DISPONIBLE
+                </span>
+            </article>
+
+            <article class="panel-action">
+                <h3>💰 Preferencias de recepción</h3>
+
+                <p>
+                    Configura cómo quieres recibir tus pagos:
+                    pesos chilenos o criptomonedas.
+                </p>
+
+                <a class="panel-button"
+                   href="{% url 'preferencias_liquidacion' %}">
+                    Configurar recepción
+                </a>
+
+                <span class="panel-status">
+                    CONFIGURACIÓN DISPONIBLE
+                </span>
+            </article>
+
+            <!-- NUEVO: PROVEEDORES DE PAGO -->
+            <article class="panel-action">
+                <h3>🏦 Proveedores de pago</h3>
+
+                <p>
+                    Revisa los medios de pago (Webpay, Flow, Mercado Pago)
+                    con los que tus clientes pueden pagarte.
+                </p>
+
+                <a class="panel-button"
+                   href="{% url 'mis_proveedores' %}">
+                    Administrar proveedores
+                </a>
+
+                <span class="panel-status">
+                    MEDIOS DE PAGO
+                </span>
+            </article>
+
+        </div>
+
+        <div class="panel-notice">
+            Medios de pago activos: {% for p in proveedores_activos %}{{ p.nombre }}{% if p.es_prueba %} (pruebas){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}ninguno{% endfor %}.
+            Comparte el enlace de cada cobro y tu cliente paga desde ahí.
+        </div>
+
+    </section>
+
+    <!-- INFORMACIÓN DEL COMERCIO -->
+    <section class="panel-section">
+
+        <h2>Información del comercio</h2>
+
+        <div class="table-scroll">
+            <table class="panel-table">
+
+                <thead>
+                    <tr>
+                        <th>Comercio</th>
+                        <th>RUT</th>
+                        <th>Correo</th>
+                        <th>Estado</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>
+                            {{ request.user.nombre_comercio|default:"Sin nombre" }}
+                        </td>
+
+                        <td>
+                            {{ request.user.rut|default:"No registrado" }}
+                        </td>
+
+                        <td>
+                            {{ request.user.email }}
+                        </td>
+
+                        <td>Cuenta creada</td>
+                    </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+
+
+    </section>
+
+</main>
+
+<footer class="panel-footer">
+    ©️ 2026 NovaPay · Plataforma de pagos para comercios chilenos.
+</footer>
+
+</body>
+</html>

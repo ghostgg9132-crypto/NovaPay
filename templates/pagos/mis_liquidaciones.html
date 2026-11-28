@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Liquidaciones | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container">
+    <h1>Liquidaciones</h1>
+    <p>Lo que NovaPay te transfiere por tus pagos aprobados, ya descontada la comisión.</p>
+
+    <h2>Saldo por liquidar</h2>
+    {% for moneda, monto in saldo %}
+        <div class="payment-amount"><h1>{{ monto|floatformat:"2g" }} {{ moneda }}</h1></div>
+    {% empty %}
+        <p class="panel-notice">No tienes saldo pendiente por liquidar.</p>
+    {% endfor %}
+
+    <h2>Historial</h2>
+    {% if liquidaciones %}
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Fecha</th><th>Monto</th><th>Pagos</th><th>Estado</th><th>Transferencia</th></tr></thead>
+                <tbody>
+                {% for l in liquidaciones %}
+                    <tr>
+                        <td>{{ l.creado|date:"d/m/Y" }}</td>
+                        <td>{{ l.monto }} {{ l.moneda }}</td>
+                        <td>{{ l.transacciones.count }}</td>
+                        <td><span class="estado {{ l.estado }}">{{ l.get_estado_display }}</span></td>
+                        <td>{{ l.referencia_transferencia|default:"—" }}{% if l.pagada_en %} · {{ l.pagada_en|date:"d/m/Y" }}{% endif %}</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Aún no hay liquidaciones.</p>
+    {% endif %}
+
+    <a href="{% url 'panel' %}">Volver al panel</a>
+</section>
+{% endblock %}

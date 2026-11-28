@@ -1,0 +1,8 @@
+[Unit]
+Description=NovaPay: conciliar pagos pendientes y expirar enlaces
+
+[Service]
+Type=oneshot
+User=novapay
+WorkingDirectory=/opt/novapay
+ExecStart=/opt/novapay/venv/bin/python manage.py conciliar_pagos

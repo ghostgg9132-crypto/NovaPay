@@ -1,0 +1,428 @@
+"""Reglas de negocio de los pagos. Toda modificación de estado pasa por aquí."""
+import logging
+import math
+import uuid
+from datetime import timedelta
+from decimal import Decimal
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.db import transaction as db_transaction
+from django.utils import timezone
+
+from . import proveedores
+from .models import EnlacePago, EventoPago, Liquidacion, Transaccion
+from .proveedores import ErrorProveedor
+
+logger = logging.getLogger('novapay.pagos')
+
+
+class ErrorPago(Exception):
+    """Error que se puede mostrar al usuario."""
+
+
+def registrar_evento(tipo, transaccion=None, proveedor='', datos=None):
+    try:
+        return EventoPago.objects.create(
+            transaccion=transaccion,
+            proveedor=proveedor or (transaccion.proveedor if transaccion else ''),
+            tipo=tipo,
+            datos=_serializable(datos or {}),
+        )
+    except Exception:  # la auditoría nunca debe botar un pago
+        logger.exception('No se pudo registrar el evento %s', tipo)
+
+
+def _serializable(valor):
+    if isinstance(valor, dict):
+        return {str(k): _serializable(v) for k, v in valor.items()}
+    if isinstance(valor, (list, tuple)):
+        return [_serializable(v) for v in valor]
+    if isinstance(valor, (str, int, float, bool)) or valor is None:
+        return valor
+    return str(valor)
+
+
+def nueva_orden_compra():
+    # 26 caracteres como máximo (límite de Webpay), solo letras y números
+    return 'NP' + uuid.uuid4().hex[:24].upper()
+
+
+def monto_en_clp(enlace):
+    """Devuelve (monto_clp_entero, tasa). Los proveedores chilenos cobran en CLP."""
+    if enlace.moneda == EnlacePago.Monedas.CLP:
+        return Decimal(math.ceil(enlace.monto)), None
+
+    from .views import obtener_dolar  # import tardío para evitar ciclos
+
+    try:
+        tasa, _ = obtener_dolar()
+    except Exception as exc:
+        raise ErrorPago('No fue posible obtener el tipo de cambio del dólar. Intenta más tarde.') from exc
+
+    if not (Decimal('300') <= tasa <= Decimal('3000')):
+        logger.error('Dólar fuera de rango: %s', tasa)
+        raise ErrorPago('El tipo de cambio no está disponible en este momento. Intenta más tarde.')
+
+    return Decimal(math.ceil(enlace.monto * tasa)), tasa
+
+
+def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_notificacion):
+    """Crea el intento de pago y lo registra en el proveedor."""
+    proveedor = proveedores.obtener(clave_proveedor)
+    if proveedor is None:
+        raise ErrorPago('El medio de pago seleccionado no está disponible.')
+
+    with db_transaction.atomic():
+        enlace = EnlacePago.objects.select_for_update().get(pk=enlace_id)
+        enlace.actualizar_expiracion()
+
+        if not enlace.disponible_para_pago:
+            raise ErrorPago('Este cobro ya no está disponible para pago.')
+
+        monto_clp, tasa = monto_en_clp(enlace)
+        minimo = Decimal(str(getattr(settings, 'NOVAPAY_MONTO_MINIMO_CLP', 50)))
+        if monto_clp < minimo:
+            raise ErrorPago(f'El monto mínimo para pagar es ${minimo:,.0f} CLP.'.replace(',', '.'))
+
+        transaccion = Transaccion.objects.create(
+            enlace=enlace,
+            monto=enlace.monto,
+            moneda=enlace.moneda,
+            porcentaje_comision=enlace.porcentaje_comision,
+            monto_cobrado=monto_clp,
+            tasa_cambio=tasa,
+            metodo=proveedor.metodo,
+            proveedor=proveedor.clave,
+            orden_compra=nueva_orden_compra(),
+            email_pagador=email_pagador or '',
+            es_prueba=bool(getattr(proveedor, 'es_prueba', True)),
+        )
+
+    # La llamada al proveedor va fuera de la transacción de base de datos
+    url_retorno = url_retorno.replace('__CODIGO__', str(transaccion.codigo))
+    try:
+        inicio = proveedor.iniciar(transaccion, url_retorno, url_notificacion)
+    except ErrorProveedor as exc:
+        transaccion.estado = Transaccion.Estados.RECHAZADA
+        transaccion.detalle_estado = str(exc)[:255]
+        transaccion.save(update_fields=['estado', 'detalle_estado'])
+        registrar_evento('inicio_fallido', transaccion, datos={'error': str(exc), 'respuesta': exc.datos})
+        raise ErrorPago('El proveedor de pagos no respondió. Intenta nuevamente en unos minutos.') from exc
+
+    transaccion.token_proveedor = inicio.token
+    transaccion.save(update_fields=['token_proveedor'])
+    registrar_evento('inicio', transaccion, datos=inicio.datos)
+
+    return transaccion, inicio
+
+
+def aplicar_resultado(transaccion_id, resultado, origen):
+    """Aplica el resultado informado por el proveedor. Es idempotente.
+
+    `resultado` siempre debe venir de una consulta directa a la API del
+    proveedor, nunca de parámetros enviados por el navegador.
+    """
+    reembolsar_duplicado = False
+
+    with db_transaction.atomic():
+        transaccion = (
+            Transaccion.objects.select_for_update()
+            .select_related('enlace')
+            .get(pk=transaccion_id)
+        )
+        enlace = EnlacePago.objects.select_for_update().get(pk=transaccion.enlace_id)
+        transaccion.enlace = enlace
+
+        registrar_evento(f'resultado_{origen}', transaccion, datos={
+            'estado': resultado.estado,
+            'monto': resultado.monto,
+            'orden_compra': resultado.orden_compra,
+            'respuesta': resultado.datos,
+        })
+
+        orden_coincide = resultado.orden_compra == transaccion.orden_compra
+
+        if resultado.orden_compra and not orden_coincide:
+            # Un resultado de otra orden nunca toca esta transacción
+            logger.warning('Orden de compra distinta en %s: %s', transaccion.codigo, resultado.orden_compra)
+            return transaccion
+
+        if transaccion.estado == Transaccion.Estados.REEMBOLSADA:
+            return transaccion
+
+        if transaccion.estado == Transaccion.Estados.APROBADA:
+            if resultado.estado == 'reembolsada':
+                # Reembolso o contracargo hecho fuera de NovaPay: deja de ser liquidable
+                transaccion.estado = Transaccion.Estados.REEMBOLSADA
+                transaccion.requiere_revision = True
+                transaccion.detalle_estado = (resultado.detalle or 'Reembolso o contracargo informado por el proveedor.')[:255]
+                transaccion.save(update_fields=['estado', 'requiere_revision', 'detalle_estado'])
+                logger.error('Pago aprobado %s informado como reembolsado/contracargo', transaccion.codigo)
+            return transaccion
+
+        if transaccion.estado in (Transaccion.Estados.RECHAZADA, Transaccion.Estados.ANULADA):
+            # Solo un pago aprobado que llega tarde reabre la transacción
+            if resultado.estado != 'aprobada':
+                return transaccion
+            logger.warning('Pago tardío aprobado en %s (estaba %s)', transaccion.codigo, transaccion.estado)
+
+        if resultado.estado == 'pendiente':
+            return transaccion
+
+        if resultado.estado == 'aprobada':
+            if not orden_coincide:
+                transaccion.requiere_revision = True
+                transaccion.detalle_estado = 'El proveedor aprobó sin informar la orden de compra.'
+                transaccion.save(update_fields=['requiere_revision', 'detalle_estado'])
+                return transaccion
+
+            if resultado.monto is None or resultado.monto != transaccion.monto_cobrado:
+                # Nunca se aprueba un pago cuyo monto no coincide con lo cobrado
+                transaccion.requiere_revision = True
+                transaccion.detalle_estado = (
+                    f'Monto informado ({resultado.monto}) distinto al esperado '
+                    f'({transaccion.monto_cobrado}).'
+                )[:255]
+                transaccion.save(update_fields=['requiere_revision', 'detalle_estado'])
+                logger.error('Monto distinto en %s', transaccion.codigo)
+                return transaccion
+
+            _copiar_datos(transaccion, resultado)
+            transaccion.autorizado = timezone.now()
+
+            ya_pagado_por_otra = enlace.estado == EnlacePago.Estados.PAGADO
+            cancelado = enlace.estado == EnlacePago.Estados.CANCELADO
+
+            if ya_pagado_por_otra or cancelado:
+                # El dinero se cobró, pero el cobro ya no correspondía: se devuelve
+                transaccion.requiere_revision = True
+                transaccion.detalle_estado = (
+                    'Pago duplicado: el cobro ya estaba pagado. Se reembolsa automáticamente.'
+                    if ya_pagado_por_otra else
+                    'El cobro fue cancelado antes del pago. Se reembolsa automáticamente.'
+                )
+                reembolsar_duplicado = True
+            elif enlace.estado == EnlacePago.Estados.EXPIRADO:
+                # El pago se inició cuando el enlace era válido: se respeta
+                EnlacePago.objects.filter(pk=enlace.pk).update(estado=EnlacePago.Estados.PENDIENTE)
+                enlace.estado = EnlacePago.Estados.PENDIENTE
+
+            transaccion.estado = Transaccion.Estados.APROBADA
+            transaccion.save()
+
+            if not reembolsar_duplicado:
+                db_transaction.on_commit(lambda: notificar_pago_aprobado(transaccion.pk))
+        else:
+            _copiar_datos(transaccion, resultado)
+            transaccion.estado = {
+                'rechazada': Transaccion.Estados.RECHAZADA,
+                'anulada': Transaccion.Estados.ANULADA,
+                'reembolsada': Transaccion.Estados.REEMBOLSADA,
+            }.get(resultado.estado, Transaccion.Estados.RECHAZADA)
+            transaccion.save()
+
+    if reembolsar_duplicado:
+        try:
+            reembolsar(transaccion.pk, automatico=True)
+        except ErrorPago:
+            logger.error('No se pudo reembolsar automáticamente %s; revisar a mano.', transaccion.codigo)
+
+    transaccion.refresh_from_db()
+    return transaccion
+
+
+def _copiar_datos(transaccion, resultado):
+    if resultado.referencia:
+        transaccion.referencia_proveedor = resultado.referencia[:150]
+    if resultado.codigo_autorizacion:
+        transaccion.codigo_autorizacion = resultado.codigo_autorizacion[:50]
+    if resultado.ultimos_digitos:
+        transaccion.ultimos_digitos = resultado.ultimos_digitos[-4:]
+    if resultado.tipo_pago:
+        transaccion.tipo_pago = resultado.tipo_pago[:50]
+    if resultado.cuotas:
+        transaccion.cuotas = resultado.cuotas
+    if resultado.detalle and not transaccion.requiere_revision:
+        transaccion.detalle_estado = resultado.detalle[:255]
+
+
+def reembolsar(transaccion_id, usuario=None, automatico=False):
+    """Devuelve el total de un pago aprobado al pagador."""
+    with db_transaction.atomic():
+        transaccion = Transaccion.objects.select_for_update().select_related('enlace').get(pk=transaccion_id)
+
+        if usuario is not None and transaccion.enlace.comercio_id != usuario.pk and not usuario.is_staff:
+            raise ErrorPago('No tienes permiso para reembolsar este pago.')
+
+        if transaccion.estado != Transaccion.Estados.APROBADA:
+            raise ErrorPago('Solo se pueden reembolsar pagos aprobados.')
+
+        if transaccion.reembolso_en_proceso:
+            raise ErrorPago('Ya hay un reembolso en proceso para este pago.')
+
+        if not automatico and not transaccion.puede_reembolsarse:
+            raise ErrorPago('Este pago ya fue incluido en una liquidación y no se puede reembolsar.')
+
+        proveedor = proveedores.obtener_cualquiera(transaccion.proveedor)
+        if proveedor is None:
+            raise ErrorPago('El proveedor de este pago ya no está configurado.')
+
+        # Se marca antes de llamar al proveedor: así no se liquida ni se reembolsa dos veces
+        transaccion.reembolso_en_proceso = True
+        transaccion.save(update_fields=['reembolso_en_proceso'])
+
+    try:
+        resultado = proveedor.reembolsar(transaccion, transaccion.monto_cobrado)
+    except ErrorProveedor as exc:
+        # No sabemos si el proveedor lo alcanzó a procesar: queda bloqueado para revisión manual
+        Transaccion.objects.filter(pk=transaccion.pk).update(
+            requiere_revision=True,
+            detalle_estado='Reembolso sin respuesta del proveedor: confirmar en su panel.',
+        )
+        registrar_evento('reembolso_sin_respuesta', transaccion, datos={'error': str(exc)})
+        raise ErrorPago('El proveedor no respondió. El reembolso quedó en revisión.') from exc
+
+    registrar_evento(
+        'reembolso' if resultado.exitoso else ('reembolso_pendiente' if resultado.pendiente else 'reembolso_rechazado'),
+        transaccion,
+        datos={'automatico': automatico, 'usuario': getattr(usuario, 'email', None), **resultado.datos},
+    )
+
+    if resultado.pendiente:
+        Transaccion.objects.filter(pk=transaccion.pk).update(
+            detalle_estado=f'Reembolso en proceso ({resultado.detalle}).'[:255]
+        )
+        transaccion.refresh_from_db()
+        return transaccion
+
+    if not resultado.exitoso:
+        Transaccion.objects.filter(pk=transaccion.pk).update(reembolso_en_proceso=False)
+        raise ErrorPago(f'El reembolso fue rechazado ({resultado.detalle}).')
+
+    confirmar_reembolso(transaccion.pk, resultado.detalle)
+    transaccion.refresh_from_db()
+    return transaccion
+
+
+def confirmar_reembolso(transaccion_id, detalle=''):
+    """Marca como reembolsado un pago cuyo reembolso el proveedor ya confirmó."""
+    with db_transaction.atomic():
+        transaccion = Transaccion.objects.select_for_update().select_related('enlace').get(pk=transaccion_id)
+        if transaccion.estado != Transaccion.Estados.APROBADA:
+            return transaccion
+
+        transaccion.estado = Transaccion.Estados.REEMBOLSADA
+        transaccion.reembolso_en_proceso = False
+        transaccion.detalle_estado = (detalle or 'Reembolso confirmado.')[:255]
+        transaccion.save(update_fields=['estado', 'reembolso_en_proceso', 'detalle_estado'])
+
+        # Si este era el pago que dejó el cobro pagado, el cobro queda anulado
+        otras_aprobadas = transaccion.enlace.transacciones.filter(
+            estado=Transaccion.Estados.APROBADA
+        ).exclude(pk=transaccion.pk).exists()
+        if transaccion.enlace.estado == EnlacePago.Estados.PAGADO and not otras_aprobadas:
+            EnlacePago.objects.filter(pk=transaccion.enlace_id).update(
+                estado=EnlacePago.Estados.CANCELADO
+            )
+    return transaccion
+
+
+def conciliar_pendientes(minutos=15):
+    """Consulta al proveedor los pagos que quedaron pendientes (el pagador cerró la ventana, etc.)."""
+    limite = timezone.now() - timedelta(minutes=minutos)
+    revisadas = 0
+
+    pendientes = Transaccion.objects.filter(
+        estado=Transaccion.Estados.PENDIENTE,
+        creado__lte=limite,
+        requiere_revision=False,
+    ).exclude(proveedor='simulador')
+
+    for transaccion in pendientes:
+        proveedor = proveedores.obtener_cualquiera(transaccion.proveedor)
+        if proveedor is None:
+            continue
+        try:
+            if transaccion.proveedor == 'webpay' and transaccion.token_proveedor:
+                # Si el pagador cerró el navegador después de autorizar, falta el commit
+                resultado = proveedor.confirmar(transaccion.token_proveedor)
+            else:
+                resultado = proveedor.consultar(transaccion)
+        except ErrorProveedor:
+            continue
+
+        # Si el proveedor aún lo muestra pendiente después de 1 día, se da por abandonado
+        if resultado.estado == 'pendiente' and transaccion.creado < timezone.now() - timedelta(days=1):
+            resultado.estado = 'anulada'
+            resultado.detalle = 'Pago abandonado por el pagador.'
+
+        aplicar_resultado(transaccion.pk, resultado, 'conciliacion')
+        revisadas += 1
+
+    return revisadas
+
+
+def expirar_enlaces():
+    return EnlacePago.objects.filter(
+        estado=EnlacePago.Estados.PENDIENTE,
+        expira__lte=timezone.now(),
+    ).update(estado=EnlacePago.Estados.EXPIRADO)
+
+
+def saldo_por_liquidar(comercio):
+    """Pagos aprobados que todavía no están en ninguna liquidación vigente."""
+    return Transaccion.objects.filter(
+        enlace__comercio=comercio,
+        estado=Transaccion.Estados.APROBADA,
+        requiere_revision=False,
+        reembolso_en_proceso=False,
+        es_prueba=False,
+    ).exclude(
+        liquidaciones__estado__in=[Liquidacion.Estados.PENDIENTE, Liquidacion.Estados.PAGADA]
+    )
+
+
+def generar_liquidaciones(comercio):
+    """Agrupa los pagos aprobados sin liquidar del comercio, una liquidación por moneda."""
+    creadas = []
+    with db_transaction.atomic():
+        # Bloquear al comercio evita que dos ejecuciones liquiden los mismos pagos
+        comercio.__class__.objects.select_for_update().get(pk=comercio.pk)
+        transacciones = list(saldo_por_liquidar(comercio).select_for_update())
+        por_moneda = {}
+        for t in transacciones:
+            por_moneda.setdefault(t.moneda, []).append(t)
+
+        for moneda, grupo in por_moneda.items():
+            liquidacion = Liquidacion.objects.create(
+                comercio=comercio,
+                moneda=moneda,
+                monto=sum((t.monto_comercio for t in grupo), Decimal('0')),
+            )
+            liquidacion.transacciones.set(grupo)
+            creadas.append(liquidacion)
+    return creadas
+
+
+def notificar_pago_aprobado(transaccion_id):
+    try:
+        transaccion = Transaccion.objects.select_related('enlace__comercio').get(pk=transaccion_id)
+        comercio = transaccion.enlace.comercio
+        send_mail(
+            subject=f'NovaPay: recibiste un pago de {transaccion.monto} {transaccion.moneda}',
+            message=(
+                f'Hola {comercio.nombre_comercio or comercio.email},\n\n'
+                f'Se aprobó el pago del cobro "{transaccion.enlace.descripcion}".\n'
+                f'Monto: {transaccion.monto} {transaccion.moneda}\n'
+                f'Comisión NovaPay: {transaccion.comision} {transaccion.moneda}\n'
+                f'Para tu comercio: {transaccion.monto_comercio} {transaccion.moneda}\n'
+                f'Medio: {transaccion.proveedor} · Orden {transaccion.orden_compra}\n\n'
+                'Puedes ver el detalle en tu panel de NovaPay.'
+            ),
+            from_email=None,
+            recipient_list=[comercio.email],
+            fail_silently=True,
+        )
+    except Exception:
+        logger.exception('No se pudo notificar el pago %s', transaccion_id)
