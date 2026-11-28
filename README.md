@@ -60,12 +60,12 @@ Todo queda registrado en **Eventos de pago** (en /admin).
 
 ## Publicar en un VPS de Hostinger (Ubuntu 24.04)
 
-1. Sube el proyecto a tu GitHub (sin `.env` ni `db.sqlite3`; ya están en `.gitignore`).
+1. El código está en github.com/ghostgg9132-crypto/novapay (sin `.env` ni `db.sqlite3`; ya están en `.gitignore`).
 2. En hPanel, apunta el dominio al VPS: registros **A** de `@` y `www` con la IP del VPS.
 3. Entra al VPS por SSH como root y ejecuta:
 
 ```bash
-git clone https://github.com/Gervasio02/NovaPay.git /opt/novapay
+git clone https://github.com/ghostgg9132-crypto/novapay.git /opt/novapay
 bash /opt/novapay/deploy/instalar_vps.sh novatiendabbl.tech
 cd /opt/novapay && sudo -u novapay venv/bin/python manage.py createsuperuser
 ```
