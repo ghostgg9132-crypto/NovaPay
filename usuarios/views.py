@@ -4,14 +4,15 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
 from django.db.models import Sum, Count
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
 from .forms import (
     RegistroComercioForm,
     PreferenciasLiquidacionForm
 )
 
-from .models import Usuario
+from . import verificacion
+from .models import RegistroPendiente, Usuario
 from django.conf import settings
 
 from pagos import proveedores
@@ -25,24 +26,68 @@ def es_administrador(usuario):
     )
 
 
+SESION_REGISTRO = 'registro_pendiente_id'
+
+
 def registro(request):
+    if not verificacion.correo_configurado():
+        messages.error(
+            request,
+            'El registro está deshabilitado temporalmente. Contacta al administrador de NovaPay.'
+        )
+        return render(request, 'registro.html', {'form': RegistroComercioForm(), 'registro_cerrado': True})
+
     if request.method == 'POST':
         form = RegistroComercioForm(request.POST)
 
         if form.is_valid():
-            usuario = form.save()
-            login(request, usuario)
-
-            messages.success(
-                request,
-                'Tu comercio fue registrado correctamente.'
-            )
-
-            return redirect('panel')
+            try:
+                pendiente = verificacion.iniciar_registro(form)
+            except verificacion.ErrorVerificacion as exc:
+                messages.error(request, str(exc))
+            else:
+                request.session[SESION_REGISTRO] = pendiente.pk
+                messages.success(
+                    request,
+                    f'Te enviamos un código de 6 dígitos a {pendiente.email}.'
+                )
+                return redirect('verificar_registro')
     else:
         form = RegistroComercioForm()
 
     return render(request, 'registro.html', {'form': form})
+
+
+@require_http_methods(['GET', 'POST'])
+def verificar_registro(request):
+    pendiente_id = request.session.get(SESION_REGISTRO)
+    pendiente = RegistroPendiente.objects.filter(pk=pendiente_id).first() if pendiente_id else None
+
+    if pendiente is None:
+        messages.error(request, 'Completa el formulario de registro para recibir tu código.')
+        return redirect('registro')
+
+    if request.method == 'POST':
+        try:
+            if request.POST.get('accion') == 'reenviar':
+                verificacion.reenviar_codigo(pendiente)
+                messages.success(request, f'Te enviamos un código nuevo a {pendiente.email}.')
+                return redirect('verificar_registro')
+
+            usuario = verificacion.validar_codigo(pendiente.pk, request.POST.get('codigo'))
+        except verificacion.ErrorVerificacion as exc:
+            messages.error(request, str(exc))
+            return redirect('verificar_registro')
+
+        request.session.pop(SESION_REGISTRO, None)
+        login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
+        messages.success(
+            request,
+            'Tu cuenta fue creada. Un administrador revisará tu comercio antes de que puedas cobrar.'
+        )
+        return redirect('panel')
+
+    return render(request, 'usuarios/verificar_registro.html', {'pendiente': pendiente})
 
 
 def iniciar_sesion(request):
@@ -136,6 +181,8 @@ def panel(request):
         'comision_porcentaje': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.'),
 
         'proveedores_activos': proveedores.disponibles(),
+
+        'comercio_aprobado': request.user.aprobado,
     }
 
     return render(request, 'panel.html', contexto)

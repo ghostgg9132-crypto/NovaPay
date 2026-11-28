@@ -40,6 +40,7 @@
         {% endfor %}
       {% endif %}
 
+      {% if not registro_cerrado %}
       <form method="POST" action="{% url 'registro' %}">
         {% csrf_token %}
 
@@ -86,10 +87,12 @@
         </div>
 
         <button type="submit" class="button button-primary auth-button">
-          Crear mi cuenta →
+          Continuar →
         </button>
 
+        <p class="form-note">Te enviaremos un código de 6 dígitos a tu correo para confirmar la cuenta.</p>
       </form>
+      {% endif %}
 
       <p class="auth-footer">
         ¿Ya tienes una cuenta?

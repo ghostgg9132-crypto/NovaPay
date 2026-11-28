@@ -74,11 +74,14 @@ def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_not
         raise ErrorPago('El medio de pago seleccionado no está disponible.')
 
     with db_transaction.atomic():
-        enlace = EnlacePago.objects.select_for_update().get(pk=enlace_id)
+        enlace = EnlacePago.objects.select_for_update().select_related('comercio').get(pk=enlace_id)
         enlace.actualizar_expiracion()
 
         if not enlace.disponible_para_pago:
             raise ErrorPago('Este cobro ya no está disponible para pago.')
+
+        if not enlace.comercio.puede_cobrar:
+            raise ErrorPago('Este comercio no está habilitado para recibir pagos.')
 
         monto_clp, tasa = monto_en_clp(enlace)
         minimo = Decimal(str(getattr(settings, 'NOVAPAY_MONTO_MINIMO_CLP', 50)))

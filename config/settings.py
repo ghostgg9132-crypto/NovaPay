@@ -216,7 +216,9 @@ if _env('NOVAPAY_EMAIL_HOST'):
     EMAIL_PORT = int(_env('NOVAPAY_EMAIL_PORT', '587'))
     EMAIL_HOST_USER = _env('NOVAPAY_EMAIL_USER')
     EMAIL_HOST_PASSWORD = _env('NOVAPAY_EMAIL_PASSWORD')
-    EMAIL_USE_TLS = _env_bool('NOVAPAY_EMAIL_TLS', True)
+    EMAIL_USE_SSL = _env_bool('NOVAPAY_EMAIL_SSL', False)    # puerto 465
+    EMAIL_USE_TLS = not EMAIL_USE_SSL and _env_bool('NOVAPAY_EMAIL_TLS', True)  # puerto 587
+    EMAIL_TIMEOUT = 20
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = _env('NOVAPAY_EMAIL_REMITENTE', 'NovaPay <no-responder@novapay.local>')

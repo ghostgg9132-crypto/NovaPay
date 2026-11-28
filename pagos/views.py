@@ -144,6 +144,13 @@ def crear_enlace(request):
         messages.error(request, 'Solo los comercios pueden crear cobros.')
         return redirect('panel')
 
+    if not request.user.aprobado:
+        messages.warning(
+            request,
+            'Tu comercio está en revisión. Podrás crear cobros cuando un administrador lo apruebe.'
+        )
+        return redirect('panel')
+
     if request.method == 'POST':
         form = EnlacePagoForm(request.POST)
 
@@ -315,7 +322,8 @@ def detalle_pago(request, codigo):
         'pagos/detalle_pago.html',
         {
             'enlace': enlace,
-            'proveedores': proveedores.disponibles(),
+            'comercio_habilitado': enlace.comercio.puede_cobrar,
+            'proveedores': proveedores.disponibles() if enlace.comercio.puede_cobrar else [],
             'monto_clp': monto_clp,
             'pago_aprobado': pago_aprobado,
         }

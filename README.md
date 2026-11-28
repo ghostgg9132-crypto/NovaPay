@@ -75,8 +75,26 @@ actualizaciones de seguridad automáticas, la conciliación de pagos cada 15
 minutos y un respaldo diario de la base de datos (14 días, en
 `/var/backups/novapay`). Crea `/opt/novapay/.env` con claves aleatorias.
 
-Para publicar cambios: `bash /opt/novapay/deploy/actualizar.sh`
-(corre las pruebas antes de reiniciar).
+Para publicar cambios (como root en el VPS):
+
+```bash
+cd /opt/novapay && sudo -u novapay git pull && bash deploy/actualizar.sh
+```
+
+## Registro de comercios
+
+1. El comercio completa el formulario de registro.
+2. NovaPay le envía un **código de 6 dígitos** por correo. La cuenta recién
+   se crea al ingresar el código (vence en 15 minutos, máximo 5 intentos,
+   se puede reenviar cada 60 segundos).
+3. La cuenta nace **en revisión**: puede entrar al panel, pero no crear
+   cobros ni recibir pagos. Los administradores reciben un correo.
+4. Un administrador lo aprueba en /admin → Usuarios → acción
+   **"Aprobar comercios"**, y el comercio recibe un correo de aviso.
+   Con **"Suspender comercios"** deja de poder cobrar, incluso con enlaces ya creados.
+
+En producción el registro necesita correo SMTP configurado en `.env`
+(`NOVAPAY_EMAIL_*`); sin eso queda cerrado.
 
 ## Pasar a cobrar dinero real
 

@@ -82,10 +82,61 @@ class Usuario(AbstractUser):
         verbose_name='Criptomoneda preferida'
     )
 
+    # Un comercio nuevo no puede cobrar hasta que un administrador lo aprueba
+    aprobado = models.BooleanField(
+        default=False,
+        verbose_name='Comercio aprobado'
+    )
+
+    aprobado_en = models.DateTimeField(
+        null=True,
+        blank=True,
+        verbose_name='Fecha de aprobación'
+    )
+
     objects = UsuarioManager()
+
+    @property
+    def es_comercio(self):
+        return self.rol == self.Roles.COMERCIO
+
+    @property
+    def puede_cobrar(self):
+        return self.is_active and self.es_comercio and self.aprobado
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = []
+
+    def __str__(self):
+        return self.email
+
+
+class RegistroPendiente(models.Model):
+    """Registro de comercio que espera validar el código enviado por correo.
+
+    La cuenta (Usuario) recién se crea cuando el código se valida.
+    """
+
+    email = models.EmailField(db_index=True)
+
+    # nombre_comercio, rut, telefono y la contraseña ya cifrada (nunca en texto plano)
+    datos = models.JSONField(default=dict)
+
+    codigo_hash = models.CharField(max_length=64)
+
+    intentos = models.PositiveSmallIntegerField(default=0)
+
+    envios = models.PositiveSmallIntegerField(default=1)
+
+    ultimo_envio = models.DateTimeField()
+
+    expira = models.DateTimeField()
+
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Registro pendiente de verificación'
+        verbose_name_plural = 'Registros pendientes de verificación'
 
     def __str__(self):
         return self.email

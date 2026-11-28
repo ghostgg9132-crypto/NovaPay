@@ -1,0 +1,61 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verifica tu correo | NovaPay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'styles.css' %}">
+  <style>
+    .codigo-input { letter-spacing: 12px; font-size: 28px; text-align: center; font-weight: 700; }
+    .reenviar { background: none; border: 0; color: var(--primary-light); cursor: pointer; font: inherit; padding: 0; }
+  </style>
+</head>
+<body class="auth-page">
+  <header class="auth-header">
+    <a class="brand" href="{% url 'inicio' %}">
+      <span class="brand-mark">N</span> nova<span>pay</span>
+    </a>
+  </header>
+
+  <main class="auth-main">
+    <section class="auth-card">
+      <div class="eyebrow">VERIFICA TU CORREO</div>
+      <h1>Ingresa tu código</h1>
+      <p class="auth-description">
+        Enviamos un código de 6 dígitos a <strong>{{ pendiente.email }}</strong>.
+        Tu cuenta se crea cuando lo ingreses. Vence en 15 minutos.
+      </p>
+
+      {% if messages %}
+        {% for message in messages %}
+          <div class="form-message" role="alert">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+
+      <form method="POST" action="{% url 'verificar_registro' %}">
+        {% csrf_token %}
+        <div class="form-group">
+          <label for="codigo">Código de verificación</label>
+          <input type="text" id="codigo" name="codigo" class="codigo-input"
+                 inputmode="numeric" pattern="[0-9]{6}" maxlength="6"
+                 autocomplete="one-time-code" placeholder="000000" required autofocus>
+        </div>
+        <button type="submit" class="button button-primary auth-button">Verificar y crear cuenta →</button>
+      </form>
+
+      <form method="POST" action="{% url 'verificar_registro' %}" class="auth-footer">
+        {% csrf_token %}
+        <input type="hidden" name="accion" value="reenviar">
+        ¿No te llegó? Revisa la carpeta de spam o
+        <button type="submit" class="reenviar">envíame otro código</button>
+      </form>
+
+      <a class="back-home" href="{% url 'registro' %}">← Cambiar mis datos</a>
+    </section>
+  </main>
+</body>
+</html>

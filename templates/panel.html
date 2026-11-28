@@ -263,6 +263,20 @@
         <p>Administra tu comercio y consulta la actividad de tu cuenta.</p>
     </section>
 
+    {% if messages %}
+        {% for message in messages %}
+            <div class="panel-notice" style="margin-bottom:16px">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    {% if not comercio_aprobado %}
+        <div class="panel-notice" style="margin-bottom:24px;background:#fff4dc;color:#946200">
+            <strong>Tu comercio está en revisión.</strong>
+            Un administrador de NovaPay verificará tus datos. Te avisaremos por correo
+            cuando puedas crear cobros y recibir pagos.
+        </div>
+    {% endif %}
+
     <!-- ESTADÍSTICAS -->
     <section class="panel-grid">
 

@@ -1,6 +1,22 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
-from .models import Usuario
+from django.utils import timezone
+
+from . import verificacion
+from .models import RegistroPendiente, Usuario
+
+
+@admin.register(RegistroPendiente)
+class RegistroPendienteAdmin(admin.ModelAdmin):
+    list_display = ('email', 'intentos', 'envios', 'expira', 'creado')
+    readonly_fields = ('email', 'intentos', 'envios', 'ultimo_envio', 'expira', 'creado')
+    exclude = ('datos', 'codigo_hash')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Usuario)
@@ -14,11 +30,13 @@ class UsuarioAdmin(UserAdmin):
         'rut',
         'telefono',
         'rol',
+        'aprobado',
         'is_active',
         'date_joined',
     )
 
     list_filter = (
+        'aprobado',
         'rol',
         'is_active',
         'is_staff',
@@ -36,10 +54,30 @@ class UsuarioAdmin(UserAdmin):
 
     list_per_page = 25
 
+    readonly_fields = ('aprobado_en', 'last_login', 'date_joined')
+
     actions = [
+        'aprobar_comercios',
+        'suspender_comercios',
         'activar_comercios',
         'desactivar_comercios',
     ]
+
+    @admin.action(description='Aprobar comercios (pueden cobrar)')
+    def aprobar_comercios(self, request, queryset):
+        cantidad = 0
+        for usuario in queryset.filter(rol='comercio', aprobado=False):
+            usuario.aprobado = True
+            usuario.aprobado_en = timezone.now()
+            usuario.save(update_fields=['aprobado', 'aprobado_en'])
+            verificacion.avisar_aprobacion(usuario)
+            cantidad += 1
+        self.message_user(request, f'{cantidad} comercio(s) aprobados y avisados por correo.')
+
+    @admin.action(description='Suspender comercios (dejan de poder cobrar)')
+    def suspender_comercios(self, request, queryset):
+        cantidad = queryset.filter(rol='comercio').update(aprobado=False)
+        self.message_user(request, f'{cantidad} comercio(s) suspendidos.')
 
     @admin.action(description='Activar cuentas seleccionadas')
     def activar_comercios(self, request, queryset):
@@ -73,6 +111,8 @@ class UsuarioAdmin(UserAdmin):
                 'rut',
                 'telefono',
                 'rol',
+                'aprobado',
+                'aprobado_en',
             )
         }),
         ('Permisos', {

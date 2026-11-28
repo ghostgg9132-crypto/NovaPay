@@ -32,7 +32,7 @@ class BasePasarela(TestCase):
 
     def setUp(self):
         self.comercio = Usuario.objects.create_user(
-            email='tienda@x.cl', password='x', nombre_comercio='Tienda'
+            email='tienda@x.cl', password='x', nombre_comercio='Tienda', aprobado=True
         )
         self.enlace = EnlacePago.objects.create(
             comercio=self.comercio, descripcion='Polera', monto=Decimal('15000'), moneda='CLP'
@@ -483,7 +483,7 @@ class RevisionSeguridadTests(BasePasarela):
         self.assertFalse(t.requiere_revision)
 
     def test_dolar_fuera_de_rango(self):
-        enlace = EnlacePago.objects.create(comercio=self.comercio, descripcion='X', monto=10, moneda='USD')
+        enlace = EnlacePago.objects.create(comercio=self.comercio, descripcion='X', monto=10, moneda='USD')  # noqa
         from django.core.cache import cache
         cache.clear()
         with mock.patch('pagos.views.consultar_dolar_api', return_value=(Decimal('9.5'), 'hoy')):

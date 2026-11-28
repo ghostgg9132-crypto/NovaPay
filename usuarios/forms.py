@@ -50,7 +50,10 @@ class RegistroComercioForm(UserCreationForm):
         }
 
     def clean_email(self):
-        return self.cleaned_data['email'].strip().lower()
+        email = self.cleaned_data['email'].strip().lower()
+        if Usuario.objects.filter(email=email).exists():
+            raise forms.ValidationError('Ya existe una cuenta con este correo.')
+        return email
 
     def clean_rut(self):
         rut = self.cleaned_data.get('rut', '').strip()

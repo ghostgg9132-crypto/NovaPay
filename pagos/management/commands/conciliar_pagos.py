@@ -14,6 +14,8 @@ class Command(BaseCommand):
                             help='Antigüedad mínima de los pagos pendientes a revisar.')
 
     def handle(self, *args, **opciones):
+        from usuarios.verificacion import limpiar_vencidos
+        limpiar_vencidos()
         expirados = servicios.expirar_enlaces()
         revisados = servicios.conciliar_pendientes(opciones['minutos'])
         self.stdout.write(self.style.SUCCESS(

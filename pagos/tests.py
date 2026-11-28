@@ -53,8 +53,8 @@ class TransaccionTests(TestCase):
 class EnlaceTests(TestCase):
 
     def setUp(self):
-        self.comercio = Usuario.objects.create_user(email='c@x.cl', password='x')
-        self.otro = Usuario.objects.create_user(email='o@x.cl', password='x')
+        self.comercio = Usuario.objects.create_user(email='c@x.cl', password='x', aprobado=True)
+        self.otro = Usuario.objects.create_user(email='o@x.cl', password='x', aprobado=True)
         self.enlace = EnlacePago.objects.create(
             comercio=self.comercio, descripcion='P', monto=1000
         )
