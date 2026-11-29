@@ -168,7 +168,8 @@
                 <tbody>
                 {% for fila in saldo_por_comercio %}
                     <tr>
-                        <td>{{ fila.comercio.nombre_comercio|default:fila.comercio.email }}</td>
+                        <td>{{ fila.comercio.nombre_comercio|default:fila.comercio.email }}
+                            {% if not fila.comercio.tiene_cuenta_bancaria and not fila.comercio.tiene_billetera %}<br><small style="color:#b45309">⚠ Sin datos de abono</small>{% endif %}</td>
                         <td>{% for s in fila.saldos %}{{ s.total }} {{ s.moneda }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
                         <td>
                             <form method="POST" class="admin-mini" onsubmit="return confirm('¿Generar la liquidación de este comercio?');">
@@ -191,9 +192,27 @@
                     <tbody>
                     {% for l in liquidaciones_pendientes %}
                         <tr>
-                            <td>{{ l.comercio.nombre_comercio|default:l.comercio.email }}</td>
-                            <td>{{ l.monto }} {{ l.moneda }}</td>
-                            <td><a href="/admin/pagos/liquidacion/">Marcar transferida</a></td>
+                            <td>
+                                <strong>{{ l.comercio.nombre_comercio|default:l.comercio.email }}</strong><br>
+                                <strong>{{ l.monto }} {{ l.moneda }}</strong> · {{ l.creado|date:"d/m/Y" }}
+                                {% with datos=l.datos_abono|default:l.comercio.datos_abono %}
+                                    {% if datos %}
+                                        <pre class="datos-abono" id="abono-{{ l.pk }}">{{ datos }}
+Monto: {{ l.monto }} {{ l.moneda }}</pre>
+                                        <button type="button" class="admin-mini" onclick="navigator.clipboard.writeText(document.getElementById('abono-{{ l.pk }}').innerText);this.textContent='Copiado ✓'">Copiar datos</button>
+                                    {% else %}
+                                        <p style="color:#b45309">⚠ El comercio no ingresó datos de abono. Pídeselos ({{ l.comercio.email }}).</p>
+                                    {% endif %}
+                                {% endwith %}
+                            </td>
+                            <td>
+                                <form method="POST" class="admin-mini" onsubmit="return confirm('¿Confirmas que ya transferiste {{ l.monto }} {{ l.moneda }}?');">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="liquidacion" value="{{ l.pk }}">
+                                    <input type="text" name="referencia" placeholder="N° de transferencia" required maxlength="150">
+                                    <button type="submit" name="accion" value="marcar_transferida" class="btn-liquidar">Marcar transferida</button>
+                                </form>
+                            </td>
                         </tr>
                     {% endfor %}
                     </tbody>

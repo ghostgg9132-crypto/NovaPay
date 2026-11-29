@@ -1,64 +1,48 @@
 {% extends "base.html" %}
 
-{% block title %}Preferencias de recepción | NovaPay{% endblock %}
+{% block title %}Datos de abono | NovaPay{% endblock %}
 
 {% block content %}
 
 <section class="payment-container">
 
-    <h1>Configuración de liquidaciones</h1>
+    <h1>¿Dónde te transferimos?</h1>
 
     <p>
-        Elige cómo quieres recibir el dinero de las operaciones
-        de tu comercio.
+        NovaPay te transfiere lo que recibes por tus cobros, ya descontada la comisión.
+        Ingresa la cuenta donde quieres recibirlo. La cuenta debe estar a tu nombre
+        o al de tu empresa.
     </p>
 
-    <form method="POST">
+    <form method="POST" novalidate>
         {% csrf_token %}
 
-        <div class="form-group">
-            <label for="{{ form.modalidad_liquidacion.id_for_label }}">
-                ¿Cómo quieres recibir tu dinero?
-            </label>
+        {% if form.non_field_errors %}
+            {% for error in form.non_field_errors %}<p class="form-message error">{{ error }}</p>{% endfor %}
+        {% endif %}
 
-            {{ form.modalidad_liquidacion }}
-
-            {% if form.modalidad_liquidacion.errors %}
-                <p>{{ form.modalidad_liquidacion.errors }}</p>
-            {% endif %}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.criptomoneda_preferida.id_for_label }}">
-                Criptomoneda preferida
-            </label>
-
-            {{ form.criptomoneda_preferida }}
-
-            {% if form.criptomoneda_preferida.errors %}
-                <p>{{ form.criptomoneda_preferida.errors }}</p>
-            {% endif %}
-        </div>
+        {% for campo in form %}
+            {% if campo.name == 'titular_nombre' %}<h2 style="margin-top:20px">Cuenta bancaria (pesos)</h2>{% endif %}
+            {% if campo.name == 'red_cripto' %}<h2 style="margin-top:20px">Billetera de criptomonedas (opcional)</h2>{% endif %}
+            <div class="form-group">
+                <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+                {{ campo }}
+                {% if campo.name == 'correo_abono' %}<span class="ayuda">Si lo dejas vacío usamos el correo de tu cuenta.</span>{% endif %}
+                {% if campo.name == 'billetera_cripto' %}<span class="ayuda">Revisa que la red coincida: si envías a una red equivocada, el dinero se pierde.</span>{% endif %}
+                {% for error in campo.errors %}<p class="form-message error">{{ error }}</p>{% endfor %}
+            </div>
+        {% endfor %}
 
         <div class="panel-notice">
-            <strong>Comisión NovaPay: 20%</strong>
-            <p>
-                La comisión objetivo se aplicará a las operaciones
-                según las condiciones del proveedor de pagos.
-            </p>
+            <strong>Comisión NovaPay: {{ comision }}%</strong>
+            <p>Se descuenta de cada pago aprobado. El resto se te transfiere en tus liquidaciones.</p>
         </div>
 
-        <button type="submit">
-            Guardar preferencias
-        </button>
-
+        <button type="submit">Guardar datos de abono</button>
     </form>
 
     <br>
-
-    <a href="{% url 'panel' %}">
-        Volver al panel
-    </a>
+    <a href="{% url 'panel' %}">Volver al panel</a>
 
 </section>
 

@@ -442,6 +442,9 @@ class Liquidacion(models.Model):
 
     referencia_transferencia = models.CharField(max_length=150, blank=True)
 
+    # Copia de la cuenta de destino al momento de liquidar (no cambia si el comercio la edita después)
+    datos_abono = models.TextField(blank=True)
+
     creado = models.DateTimeField(auto_now_add=True)
 
     pagada_en = models.DateTimeField(null=True, blank=True)

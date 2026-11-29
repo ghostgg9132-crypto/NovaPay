@@ -514,10 +514,50 @@ def generar_liquidaciones(comercio):
                 comercio=comercio,
                 moneda=moneda,
                 monto=sum((t.monto_comercio for t in grupo), Decimal('0')),
+                datos_abono=comercio.datos_abono(moneda),
             )
             liquidacion.transacciones.set(grupo)
             creadas.append(liquidacion)
     return creadas
+
+
+def marcar_liquidacion_pagada(liquidacion_id, referencia=''):
+    """Marca la liquidación como transferida y avisa al comercio. Devuelve False si ya no estaba pendiente."""
+    with db_transaction.atomic():
+        liquidacion = Liquidacion.objects.select_for_update().select_related('comercio').get(pk=liquidacion_id)
+        if liquidacion.estado != Liquidacion.Estados.PENDIENTE:
+            return False
+        liquidacion.estado = Liquidacion.Estados.PAGADA
+        liquidacion.pagada_en = timezone.now()
+        if referencia:
+            liquidacion.referencia_transferencia = referencia[:150]
+        liquidacion.save(update_fields=['estado', 'pagada_en', 'referencia_transferencia'])
+    db_transaction.on_commit(lambda: avisar_liquidacion_pagada(liquidacion.pk))
+    return True
+
+
+def avisar_liquidacion_pagada(liquidacion_id):
+    try:
+        liquidacion = Liquidacion.objects.select_related('comercio').get(pk=liquidacion_id)
+        comercio = liquidacion.comercio
+        base = getattr(settings, 'NOVAPAY_URL_BASE', '').rstrip('/')
+        send_mail(
+            subject=f'NovaPay: te transferimos {liquidacion.monto} {liquidacion.moneda}',
+            message=(
+                f'Hola {comercio.nombre_comercio or comercio.email},\n\n'
+                f'Transferimos tu liquidación por {liquidacion.monto} {liquidacion.moneda} '
+                f'({liquidacion.transacciones.count()} pago(s)).\n'
+                + (f'Comprobante / referencia: {liquidacion.referencia_transferencia}\n'
+                   if liquidacion.referencia_transferencia else '')
+                + (f'\nCuenta de destino:\n{liquidacion.datos_abono}\n' if liquidacion.datos_abono else '')
+                + f'\nPuedes ver el detalle en {base}/pagos/liquidaciones/\n'
+            ),
+            from_email=None,
+            recipient_list=list({comercio.correo_abono or comercio.email, comercio.email}),
+            fail_silently=True,
+        )
+    except Exception:
+        logger.exception('No se pudo avisar la liquidación %s', liquidacion_id)
 
 
 def notificar_pago_aprobado(transaccion_id):

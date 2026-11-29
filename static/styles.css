@@ -1250,3 +1250,9 @@ footer > span {
 .enlace-compartir { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
 .qr-enlace { background: #fff; padding: 10px; border-radius: 12px; line-height: 0; }
 .qr-enlace svg { width: 180px; height: 180px; }
+
+.datos-abono {
+    background: #f6f7f9; border: 1px solid #e3e6ea; border-radius: 8px;
+    padding: 10px 12px; margin: 8px 0; font-size: .9rem; line-height: 1.5;
+    white-space: pre-wrap; word-break: break-all; font-family: inherit;
+}

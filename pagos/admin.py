@@ -156,8 +156,8 @@ class LiquidacionAdmin(admin.ModelAdmin):
     list_filter = ('estado', 'moneda')
     search_fields = ('comercio__email', 'codigo', 'referencia_transferencia')
     # El estado solo cambia con las acciones de abajo, que validan la transición
-    readonly_fields = ('codigo', 'comercio', 'moneda', 'monto', 'transacciones', 'estado', 'creado', 'pagada_en')
-    fields = readonly_fields[:6] + ('referencia_transferencia', 'pagada_en')
+    readonly_fields = ('codigo', 'comercio', 'moneda', 'monto', 'datos_abono', 'transacciones', 'estado', 'creado', 'pagada_en')
+    fields = readonly_fields[:7] + ('referencia_transferencia', 'pagada_en')
     actions = ['marcar_pagada', 'anular']
 
     def has_add_permission(self, request):
@@ -165,9 +165,8 @@ class LiquidacionAdmin(admin.ModelAdmin):
 
     @admin.action(description='Marcar como transferida')
     def marcar_pagada(self, request, queryset):
-        n = queryset.filter(estado=Liquidacion.Estados.PENDIENTE).update(
-            estado=Liquidacion.Estados.PAGADA, pagada_en=timezone.now()
-        )
+        from . import servicios
+        n = sum(servicios.marcar_liquidacion_pagada(l.pk) for l in queryset)
         self.message_user(request, f'{n} liquidación(es) marcadas como transferidas.')
 
     @admin.action(description='Anular (los pagos vuelven al saldo del comercio)')

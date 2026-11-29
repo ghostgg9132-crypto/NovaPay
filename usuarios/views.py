@@ -268,7 +268,7 @@ def preferencias_liquidacion(request):
 
             messages.success(
                 request,
-                'Tus preferencias de recepción fueron actualizadas.'
+                'Tus datos de abono quedaron guardados.'
             )
 
             return redirect('preferencias_liquidacion')
@@ -281,7 +281,7 @@ def preferencias_liquidacion(request):
     return render(
         request,
         'usuarios/preferencias_liquidacion.html',
-        {'form': form}
+        {'form': form, 'comision': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.')}
     )
 
 
@@ -357,6 +357,20 @@ def _accion_admin(request):
             ))
         return redirect('admin_panel')
 
+    if accion == 'marcar_transferida':
+        from pagos.models import Liquidacion
+        liquidacion = Liquidacion.objects.filter(pk=request.POST.get('liquidacion')).first()
+        referencia = ' '.join(request.POST.get('referencia', '').split())
+        if liquidacion is None:
+            messages.error(request, 'Liquidación no encontrada.')
+        elif not referencia:
+            messages.error(request, 'Ingresa el número o comprobante de la transferencia.')
+        elif servicios.marcar_liquidacion_pagada(liquidacion.pk, referencia):
+            messages.success(request, f'Liquidación de {liquidacion.monto} {liquidacion.moneda} marcada como transferida. Se avisó al comercio por correo.')
+        else:
+            messages.info(request, 'Esa liquidación ya no estaba pendiente.')
+        return redirect('admin_panel')
+
     comercio = Usuario.objects.filter(pk=request.POST.get('comercio'), rol='comercio').first()
     if comercio is None:
         messages.error(request, 'Comercio no encontrado.')
@@ -379,7 +393,7 @@ def _accion_admin(request):
             messages.success(
                 request,
                 f'Liquidación generada para {comercio.nombre_comercio or comercio.email}: {detalle}. '
-                'Transfiere y márcala como transferida en /admin → Liquidaciones.'
+                'Transfiere a los datos que aparecen en "Liquidaciones por transferir" y márcala ahí.'
             )
         else:
             messages.info(request, 'Ese comercio no tiene saldo por liquidar.')

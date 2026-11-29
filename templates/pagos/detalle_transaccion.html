@@ -27,6 +27,32 @@
         {% if transaccion.detalle_estado %}<dt>Detalle</dt><dd>{{ transaccion.detalle_estado }}</dd>{% endif %}
     </dl>
 
+    {% if transaccion.estado == 'aprobada' and not transaccion.es_prueba %}
+        <h2>Liquidación de este pago</h2>
+        <div class="panel-notice">
+            <p>Recibes <strong>{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</strong>
+               (pago de {{ transaccion.monto }} menos la comisión de NovaPay de {{ transaccion.comision }}).</p>
+            {% if transaccion.cobro_directo %}
+                <p>Este pago llegó directo a tu cuenta de Mercado Pago. No se incluye en las liquidaciones.</p>
+            {% elif liquidacion %}
+                <p>Incluido en la liquidación del {{ liquidacion.creado|date:"d/m/Y" }}:
+                   <span class="estado {{ liquidacion.estado }}">{{ liquidacion.get_estado_display }}</span>
+                   {% if liquidacion.pagada_en %} el {{ liquidacion.pagada_en|date:"d/m/Y" }}{% endif %}
+                   {% if liquidacion.referencia_transferencia %} · referencia {{ liquidacion.referencia_transferencia }}{% endif %}</p>
+                {% if liquidacion.datos_abono %}<pre class="datos-abono">{{ liquidacion.datos_abono }}</pre>{% endif %}
+            {% elif transaccion.requiere_revision or transaccion.reembolso_en_proceso %}
+                <p>Este pago está en revisión y se liquidará cuando se resuelva.</p>
+            {% elif datos_abono %}
+                <p>Se transferirá en tu próxima liquidación a:</p>
+                <pre class="datos-abono">{{ datos_abono }}</pre>
+                <a href="{% url 'preferencias_liquidacion' %}">Cambiar mis datos de abono</a>
+            {% else %}
+                <p class="form-message warning">Aún no ingresas dónde quieres recibir tu dinero.</p>
+                <a class="btn" href="{% url 'preferencias_liquidacion' %}">Ingresar mis datos de abono</a>
+            {% endif %}
+        </div>
+    {% endif %}
+
     {% if transaccion.puede_reembolsarse %}
         <form method="POST" action="{% url 'reembolsar_transaccion' transaccion.codigo %}"
               onsubmit="return confirm('¿Devolver el total de este pago al cliente? No se puede deshacer.');">

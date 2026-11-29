@@ -7,6 +7,17 @@
     <h1>Liquidaciones</h1>
     <p>Lo que NovaPay te transfiere por tus pagos aprobados, ya descontada la comisión.</p>
 
+    {% if datos_abono %}
+        <div class="panel-notice">
+            <strong>Te transferimos a:</strong>
+            <pre class="datos-abono">{{ datos_abono }}</pre>
+            <a href="{% url 'preferencias_liquidacion' %}">Cambiar mis datos de abono</a>
+        </div>
+    {% else %}
+        <p class="form-message warning">Ingresa tu cuenta bancaria o billetera para que podamos transferirte.
+            <a href="{% url 'preferencias_liquidacion' %}">Ingresar datos de abono</a></p>
+    {% endif %}
+
     <h2>Saldo por liquidar</h2>
     {% for moneda, monto in saldo %}
         <div class="payment-amount"><h1>{{ monto|floatformat:"2g" }} {{ moneda }}</h1></div>

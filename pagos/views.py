@@ -248,9 +248,12 @@ def detalle_transaccion(request, codigo):
         codigo=codigo,
         enlace__comercio=request.user,
     )
+    liquidacion = transaccion.liquidaciones.exclude(estado=Liquidacion.Estados.ANULADA).order_by('-creado').first()
     return render(request, 'pagos/detalle_transaccion.html', {
         'transaccion': transaccion,
         'eventos': transaccion.eventos.all()[:20],
+        'liquidacion': liquidacion,
+        'datos_abono': request.user.datos_abono(transaccion.moneda),
     })
 
 
@@ -310,6 +313,7 @@ def mis_liquidaciones(request):
     return render(request, 'pagos/mis_liquidaciones.html', {
         'liquidaciones': Liquidacion.objects.filter(comercio=request.user),
         'saldo': sorted(saldo.items()),
+        'datos_abono': request.user.datos_abono(),
     })
 
 
