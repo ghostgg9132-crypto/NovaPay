@@ -1,6 +1,7 @@
 """Pruebas de la pasarela: se simulan las APIs de los proveedores."""
 import hashlib
 import hmac
+import io
 import json
 from decimal import Decimal
 from unittest import mock
@@ -237,6 +238,34 @@ class MercadoPagoTests(BasePasarela):
                                  {'proveedor': 'mercadopago', 'email': 'c@x.cl'})
         return r, api, Transaccion.objects.get()
 
+    def test_rechazo_antifraude_encontrado_por_la_orden(self):
+        _, _, t = self.crear()
+        pago = {'id': 191, 'status': 'rejected', 'status_detail': 'cc_rejected_high_risk',
+                'transaction_amount': 15000, 'currency_id': 'CLP', 'external_reference': t.orden_compra}
+
+        def api(metodo, url, *args, **kwargs):
+            if '/v1/payments/search' in url:
+                return 200, {'results': []}          # la búsqueda aún no lo muestra
+            if '/merchant_orders/search' in url:
+                self.assertIn('preference_id=PREF1', url)
+                return 200, {'elements': [{'payments': [{'id': 191}]}]}
+            if '/v1/payments/191' in url:
+                return 200, pago
+            return 200, {}
+
+        with mock.patch('pagos.proveedores.mercadopago.solicitar', side_effect=api):
+            resultado = servicios.proveedores.obtener_cualquiera('mercadopago').consultar(t)
+            servicios.aplicar_resultado(t.pk, resultado, 'conciliacion')
+        t.refresh_from_db()
+        self.assertEqual(t.estado, 'rechazada')
+        self.assertEqual(t.referencia_proveedor, '191')
+        self.assertIn('seguridad', t.motivo_rechazo)
+
+    def test_eventos_no_se_pueden_borrar(self):
+        from django.contrib.admin.sites import site
+        from .models import EventoPago
+        self.assertFalse(site._registry[EventoPago].has_delete_permission(None))
+
     def test_crea_preferencia(self):
         r, api, t = self.crear()
         self.assertEqual(r.status_code, 302)
@@ -298,7 +327,7 @@ class SimuladorYLiquidacionTests(BasePasarela):
         Transaccion.objects.filter(pk=t.pk).update(es_prueba=False)  # como si fuera producción
 
         self.assertEqual(list(servicios.saldo_por_liquidar(self.comercio)), [t])
-        call_command('generar_liquidaciones', stdout=open('/dev/null', 'w'))
+        call_command('generar_liquidaciones', stdout=io.StringIO())
         liq = Liquidacion.objects.get()
         self.assertEqual(liq.monto, Decimal('12000.00'))
         self.assertEqual(list(servicios.saldo_por_liquidar(self.comercio)), [])
@@ -355,7 +384,7 @@ class UsdYExpiracionTests(BasePasarela):
         Transaccion.objects.filter(pk=t.pk).update(creado=t.creado.replace(year=2025))
         with mock.patch('pagos.proveedores.webpay.solicitar',
                         return_value=(200, respuesta_commit('NPX', 15000))):
-            call_command('conciliar_pagos', stdout=open('/dev/null', 'w'))
+            call_command('conciliar_pagos', stdout=io.StringIO())
         t.refresh_from_db()
         self.assertEqual(t.estado, 'aprobada')
 
@@ -477,7 +506,7 @@ class RevisionSeguridadTests(BasePasarela):
                  'currency_id': 'CLP', 'external_reference': 'NPOTRA'}
         busqueda = {'results': []}
         with mock.patch('pagos.proveedores.mercadopago.solicitar',
-                        side_effect=[(200, ajeno), (200, busqueda)]):
+                        side_effect=[(200, ajeno), (200, busqueda), (200, {'elements': []})]):
             self.client.get(reverse('retorno_mercadopago', args=[t.codigo]), {'payment_id': '9'})
         t.refresh_from_db()
         self.assertEqual(t.estado, 'pendiente')

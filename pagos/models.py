@@ -406,7 +406,8 @@ class EventoPago(models.Model):
         verbose_name_plural = 'Eventos de pago'
 
     def __str__(self):
-        return f'{self.tipo} ({self.proveedor}) {self.creado:%d/%m/%Y %H:%M}'
+        # Hora de Chile (la base guarda UTC)
+        return f'{self.tipo} ({self.proveedor}) {timezone.localtime(self.creado):%d/%m/%Y %H:%M}'
 
 
 class Liquidacion(models.Model):

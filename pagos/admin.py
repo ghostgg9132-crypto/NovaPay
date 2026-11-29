@@ -149,6 +149,10 @@ class EventoPagoAdmin(admin.ModelAdmin):
     def has_change_permission(self, request, obj=None):
         return False
 
+    # Es el registro de auditoría de los pagos: nadie lo borra, ni el administrador
+    def has_delete_permission(self, request, obj=None):
+        return False
+
 
 @admin.register(Liquidacion)
 class LiquidacionAdmin(admin.ModelAdmin):
