@@ -1,4 +1,10 @@
+import hashlib
+
+from django.core.cache import cache
 from django.shortcuts import render, redirect
+from django.urls import reverse
+from django.utils.html import escape
+from django.utils.safestring import mark_safe
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib import messages
@@ -117,10 +123,27 @@ def verificar_registro(request):
     return render(request, 'usuarios/verificar_registro.html', {'pendiente': pendiente})
 
 
+MAX_INTENTOS_LOGIN = 5
+MINUTOS_BLOQUEO_LOGIN = 15
+
+
+def _clave_intentos(email):
+    return 'novapay:login:' + hashlib.sha256(email.encode()).hexdigest()
+
+
 def iniciar_sesion(request):
+    email = ''
     if request.method == 'POST':
         email = request.POST.get('email', '').strip().lower()
         password = request.POST.get('password', '')
+        clave = _clave_intentos(email)
+        enlace_reset = f'<a href="{reverse("password_reset")}">restablece tu contraseña</a>'
+
+        if cache.get(clave, 0) >= MAX_INTENTOS_LOGIN:
+            messages.error(request, mark_safe(
+                f'Demasiados intentos fallidos. Espera {MINUTOS_BLOQUEO_LOGIN} minutos o {enlace_reset}.'
+            ))
+            return render(request, 'login.html', {'next': request.POST.get('next', ''), 'email': email})
 
         usuario = authenticate(
             request,
@@ -129,6 +152,7 @@ def iniciar_sesion(request):
         )
 
         if usuario is not None:
+            cache.delete(clave)
             login(request, usuario)
 
             messages.success(
@@ -147,15 +171,23 @@ def iniciar_sesion(request):
 
             return redirect('panel')
 
-        messages.error(
-            request,
-            'Correo o contraseña incorrectos.'
-        )
+        if cache.add(clave, 1, MINUTOS_BLOQUEO_LOGIN * 60) is False:
+            try:
+                cache.incr(clave)
+            except ValueError:
+                cache.set(clave, 1, MINUTOS_BLOQUEO_LOGIN * 60)
+
+        restantes = MAX_INTENTOS_LOGIN - cache.get(clave, 0)
+        aviso = f' Te queda{"n" if restantes != 1 else ""} {restantes} intento{"s" if restantes != 1 else ""}.' if 0 < restantes <= 2 else ''
+        messages.error(request, mark_safe(
+            f'El correo o la contraseña están incorrectos.{escape(aviso)} '
+            f'¿La olvidaste? <a href="{reverse("password_reset")}">Restablécela aquí</a>.'
+        ))
 
     return render(
         request,
         'login.html',
-        {'next': request.GET.get('next', '')}
+        {'next': request.POST.get('next') or request.GET.get('next', ''), 'email': email}
     )
 
 
@@ -310,6 +342,21 @@ def _accion_admin(request):
     from pagos import servicios
 
     accion = request.POST.get('accion')
+
+    if accion == 'link_clave':
+        usuario = Usuario.objects.filter(email=request.POST.get('email', '').strip().lower()).first()
+        if usuario is None:
+            messages.error(request, 'No existe una cuenta con ese correo.')
+        else:
+            from .restablecer import link_restablecer
+            messages.success(request, mark_safe(
+                f'Link para que <strong>{escape(usuario.email)}</strong> cree una contraseña nueva '
+                f'(sirve una vez, vence en 24 horas). Envíaselo por WhatsApp o correo:<br>'
+                f'<input type="text" readonly value="{escape(link_restablecer(request, usuario))}" '
+                f'style="width:100%;margin-top:8px;padding:8px" onclick="this.select()">'
+            ))
+        return redirect('admin_panel')
+
     comercio = Usuario.objects.filter(pk=request.POST.get('comercio'), rol='comercio').first()
     if comercio is None:
         messages.error(request, 'Comercio no encontrado.')

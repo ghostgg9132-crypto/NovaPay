@@ -1,0 +1,11 @@
+Hola,
+
+Recibimos una solicitud para restablecer la contraseña de tu cuenta de NovaPay ({{ user.email }}).
+
+Para crear una contraseña nueva, abre este link (vence en 24 horas):
+
+{{ protocol }}://{{ domain }}{% url 'password_reset_confirm' uidb64=uid token=token %}
+
+Si no fuiste tú, ignora este correo: tu contraseña no cambiará.
+
+Equipo NovaPay

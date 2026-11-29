@@ -258,6 +258,18 @@
     </section>
 
     <section class="admin-section">
+        <h2>Restablecer contraseña de un usuario</h2>
+        <p style="color:#718096;margin-top:-10px">Genera un link de un solo uso (24 horas) para que el usuario cree una contraseña nueva. Útil mientras el correo del sistema no esté configurado.</p>
+        <form method="POST" style="display:flex;gap:10px;flex-wrap:wrap">
+            {% csrf_token %}
+            <input type="email" name="email" placeholder="correo del usuario" required
+                   style="flex:1;min-width:220px;padding:10px;border:1px solid #dde2ea;border-radius:8px">
+            <button type="submit" name="accion" value="link_clave" class="admin-mini btn-liquidar"
+                    style="border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;background:#101827;color:#fff">Generar link</button>
+        </form>
+    </section>
+
+    <section class="admin-section">
         <h2>Comercios</h2>
         <div class="admin-table-scroll">
             <table class="admin-table">

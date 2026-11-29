@@ -821,6 +821,24 @@ footer > span {
   background: rgba(84,214,160,.1);
 }
 
+.form-message.info,
+.form-message.warning {
+  display: block;
+  color: #f0c869;
+  background: rgba(229,181,74,.1);
+}
+
+.form-message a { color: inherit; font-weight: 700; text-decoration: underline; }
+
+.olvide-clave {
+  display: block;
+  text-align: right;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--primary-light);
+  font-weight: 600;
+}
+
 .auth-card .form-note {
   margin-top: 17px;
   color: var(--muted);

@@ -172,6 +172,12 @@ LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/panel/'
 LOGOUT_REDIRECT_URL = '/'
 
+# Links para restablecer contraseña: válidos por 24 horas y de un solo uso
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24
+
+# Correo de contacto que se muestra cuando el restablecimiento por correo no está disponible
+NOVAPAY_CORREO_CONTACTO = _env('NOVAPAY_CORREO_CONTACTO')
+
 # Validación de contraseñas
 AUTH_PASSWORD_VALIDATORS = [
     {

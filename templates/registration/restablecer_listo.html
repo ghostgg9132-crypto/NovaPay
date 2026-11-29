@@ -1,0 +1,8 @@
+{% extends "auth_base.html" %}
+{% block title %}Contraseña actualizada | NovaPay{% endblock %}
+{% block content %}
+  <div class="eyebrow">LISTO</div>
+  <h1>Contraseña actualizada</h1>
+  <p class="auth-description">Ya puedes entrar a NovaPay con tu nueva contraseña.</p>
+  <a class="button button-primary auth-button" href="{% url 'login' %}">Iniciar sesión →</a>
+{% endblock %}

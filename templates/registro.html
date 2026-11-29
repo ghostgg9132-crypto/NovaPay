@@ -34,7 +34,7 @@
 
       {% if messages %}
         {% for message in messages %}
-          <div class="form-message" role="alert">
+          <div class="form-message {{ message.tags }}" role="alert">
             {{ message }}
           </div>
         {% endfor %}
@@ -45,7 +45,7 @@
         {% csrf_token %}
 
         {% if form.non_field_errors %}
-          <div class="form-message" role="alert">
+          <div class="form-message error" role="alert">
             {{ form.non_field_errors }}
           </div>
         {% endif %}

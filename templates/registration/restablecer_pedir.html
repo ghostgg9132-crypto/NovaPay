@@ -1,0 +1,24 @@
+{% extends "auth_base.html" %}
+{% block title %}Restablecer contraseña | NovaPay{% endblock %}
+{% block content %}
+  <div class="eyebrow">RECUPERA TU ACCESO</div>
+  <h1>¿Olvidaste tu contraseña?</h1>
+  {% if correo_disponible %}
+    <p class="auth-description">Escribe el correo de tu cuenta y te enviaremos un link para crear una contraseña nueva.</p>
+    <form method="POST">
+      {% csrf_token %}
+      {% if form.errors %}<div class="form-message error" role="alert">Ingresa un correo válido.</div>{% endif %}
+      <div class="form-group">
+        <label for="id_email">Correo electrónico</label>
+        <input type="email" name="email" id="id_email" placeholder="nombre@empresa.com" autocomplete="email" required autofocus>
+      </div>
+      <button type="submit" class="button button-primary auth-button">Enviarme el link →</button>
+    </form>
+  {% else %}
+    <p class="auth-description">
+      Por ahora no podemos enviarte el link por correo. Escríbenos desde el correo de tu cuenta
+      {% if contacto %}a <strong>{{ contacto }}</strong>{% else %}al equipo de NovaPay{% endif %}
+      y te mandaremos un link personal para crear una contraseña nueva.
+    </p>
+  {% endif %}
+{% endblock %}

@@ -34,7 +34,7 @@
 
       {% if messages %}
         {% for message in messages %}
-          <div class="form-message" role="alert">
+          <div class="form-message {{ message.tags }}" role="alert">
             {{ message }}
           </div>
         {% endfor %}
@@ -52,6 +52,7 @@
             name="email"
             placeholder="nombre@empresa.com"
             autocomplete="email"
+            value="{{ email }}"
             required
           >
         </div>
@@ -65,7 +66,9 @@
             placeholder="Ingresa tu contraseña"
             autocomplete="current-password"
             required
+            {% if email %}autofocus{% endif %}
           >
+          <a class="olvide-clave" href="{% url 'password_reset' %}">¿Olvidaste tu contraseña?</a>
         </div>
 
         <button type="submit" class="button button-primary auth-button">
