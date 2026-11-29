@@ -13,6 +13,11 @@ urlpatterns = [
     path('conversion/', views.conversion_moneda, name='conversion_moneda'),
     path('cancelar/<uuid:codigo>/', views.cancelar_enlace, name='cancelar_enlace'),
 
+    # Split de Pagos: conexión de la cuenta Mercado Pago del comercio
+    path('mercadopago/conectar/', views.mp_conectar, name='mp_conectar'),
+    path('mercadopago/conectado/', views.mp_conectado, name='mp_conectado'),
+    path('mercadopago/desconectar/', views.mp_desconectar, name='mp_desconectar'),
+
     # Pagador (público)
     path('pagar/<uuid:codigo>/', views.detalle_pago, name='detalle_pago'),
     path('pagar/<uuid:codigo>/iniciar/', views.iniciar_pago, name='iniciar_pago'),

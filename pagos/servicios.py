@@ -492,6 +492,7 @@ def saldo_por_liquidar(comercio):
         requiere_revision=False,
         reembolso_en_proceso=False,
         es_prueba=False,
+        mp_vendedor_id='',  # Split de Pagos: el comercio ya recibió su dinero directo
     ).exclude(
         liquidaciones__estado__in=[Liquidacion.Estados.PENDIENTE, Liquidacion.Estados.PAGADA]
     )

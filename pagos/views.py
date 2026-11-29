@@ -19,9 +19,9 @@ from django.views.decorators.http import require_http_methods, require_POST
 from django.utils import timezone
 from datetime import timedelta
 
-from . import proveedores, servicios
+from . import mp_marketplace, proveedores, servicios
 from .forms import EnlacePagoForm
-from .models import EnlacePago, Liquidacion, Transaccion
+from .models import CuentaMercadoPago, EnlacePago, Liquidacion, Transaccion
 from .proveedores import ErrorProveedor, ResultadoPago
 from .proveedores.mercadopago import firma_valida
 
@@ -519,7 +519,7 @@ def retorno_mercadopago(request, codigo):
     if not transaccion.es_final:
         def consulta():
             if payment_id and payment_id.isdigit():
-                resultado = mp.consultar_pago(payment_id)
+                resultado = mp.consultar_pago(payment_id, token=mp._token_para(transaccion))
                 # Un payment_id de otra compra se ignora y se busca por la orden propia
                 if resultado.orden_compra == transaccion.orden_compra:
                     return resultado
@@ -591,15 +591,24 @@ def webhook_mercadopago(request):
         return HttpResponse(status=200)
 
     mp = proveedores.obtener_cualquiera('mercadopago')
+    # Pagos con Split: el aviso trae el id de la cuenta del comercio que recibió el dinero
+    token = None
+    vendedor = str(cuerpo.get('user_id') or request.GET.get('user_id') or '')
+    if vendedor.isdigit() and CuentaMercadoPago.objects.filter(mp_user_id=vendedor).exists():
+        try:
+            token = mp_marketplace.token_de(vendedor)
+        except ErrorProveedor:
+            return HttpResponse(status=503)
     try:
-        resultado = mp.consultar_pago(data_id)
+        resultado = mp.consultar_pago(data_id, token=token)
     except ErrorProveedor:
         return HttpResponse(status=503)
 
     transaccion = Transaccion.objects.filter(
         orden_compra=resultado.orden_compra, proveedor='mercadopago'
     ).first()
-    if transaccion is not None:
+    # El pago debe venir de la misma cuenta con la que se creó el cobro
+    if transaccion is not None and transaccion.mp_vendedor_id == (vendedor if token else ''):
         servicios.aplicar_resultado(transaccion.pk, resultado, 'webhook')
 
     return HttpResponse(status=200)
@@ -757,3 +766,49 @@ def simulador_pago(request, codigo):
         return redirect('comprobante', codigo=transaccion.codigo)
 
     return render(request, 'pagos/simulador.html', {'transaccion': transaccion})
+
+
+# ---------------------------------------------------------------------------
+# Split de Pagos: el comercio conecta su cuenta de Mercado Pago
+# ---------------------------------------------------------------------------
+
+@login_required
+@require_POST
+def mp_conectar(request):
+    if not es_comercio(request.user):
+        return redirect('panel')
+    if not mp_marketplace.habilitado():
+        messages.error(request, 'La conexión con Mercado Pago aún no está disponible.')
+        return redirect('mis_proveedores')
+    return redirect(mp_marketplace.iniciar_autorizacion(request))
+
+
+@login_required
+@require_http_methods(['GET'])
+def mp_conectado(request):
+    if not es_comercio(request.user):
+        return redirect('panel')
+    if request.GET.get('error'):
+        request.session.pop(mp_marketplace.SESION, None)
+        messages.error(request, 'No se conectó tu cuenta: cancelaste o rechazaste la autorización.')
+        return redirect('mis_proveedores')
+    try:
+        cuenta = mp_marketplace.completar_autorizacion(
+            request, request.user, request.GET.get('code', ''), request.GET.get('state', '')
+        )
+    except mp_marketplace.ErrorConexion as exc:
+        messages.error(request, str(exc))
+    else:
+        servicios.registrar_evento('mp_conectado', proveedor='mercadopago',
+                                   datos={'comercio': request.user.pk, 'mp_user_id': cuenta.mp_user_id})
+        messages.success(request, 'Tu cuenta de Mercado Pago quedó conectada. Los pagos te llegarán directo.')
+    return redirect('mis_proveedores')
+
+
+@login_required
+@require_POST
+def mp_desconectar(request):
+    if es_comercio(request.user):
+        mp_marketplace.desconectar(request.user)
+        messages.success(request, 'Desconectaste tu cuenta de Mercado Pago. Los nuevos pagos los recibe NovaPay y se te liquidan.')
+    return redirect('mis_proveedores')

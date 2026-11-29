@@ -18,6 +18,8 @@ class Command(BaseCommand):
         limpiar_vencidos()
         expirados = servicios.expirar_enlaces()
         revisados = servicios.conciliar_pendientes(opciones['minutos'])
+        from pagos import mp_marketplace
+        mp_marketplace.renovar_por_vencer()
         self.stdout.write(self.style.SUCCESS(
             f'Enlaces expirados: {expirados}. Pagos pendientes revisados: {revisados}.'
         ))

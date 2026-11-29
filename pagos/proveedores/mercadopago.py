@@ -98,8 +98,15 @@ class MercadoPago(Proveedor):
     def disponible(self):
         return bool(self.token)
 
-    def _headers(self, idempotencia=None):
-        headers = {'Authorization': f'Bearer {self.token}'}
+    def _token_para(self, transaccion):
+        """Los pagos con Split se crean, consultan y reembolsan con el token del comercio."""
+        if getattr(transaccion, 'mp_vendedor_id', ''):
+            from .. import mp_marketplace
+            return mp_marketplace.token_de(transaccion.mp_vendedor_id)
+        return self.token
+
+    def _headers(self, idempotencia=None, token=None):
+        headers = {'Authorization': f'Bearer {token or self.token}'}
         if idempotencia:
             headers['X-Idempotency-Key'] = idempotencia
         return headers
@@ -149,7 +156,18 @@ class MercadoPago(Proveedor):
         cuerpo['expiration_date_from'] = ahora.isoformat(timespec='milliseconds')
         cuerpo['expiration_date_to'] = (ahora + timedelta(hours=23)).isoformat(timespec='milliseconds')
 
-        headers = self._headers(idempotencia=transaccion.orden_compra)
+        # Split de Pagos: si el comercio conectó su cuenta, el dinero llega directo a él
+        # y NovaPay cobra su comisión con marketplace_fee
+        from .. import mp_marketplace
+        token = self.token
+        cuenta = mp_marketplace.cuenta_para_cobrar(transaccion.enlace.comercio)
+        if cuenta is not None:
+            token = mp_marketplace.token_de(cuenta.mp_user_id)
+            cuerpo['marketplace_fee'] = mp_marketplace.comision_clp(transaccion)
+            transaccion.mp_vendedor_id = cuenta.mp_user_id
+            transaccion.save(update_fields=['mp_vendedor_id'])
+
+        headers = self._headers(idempotencia=transaccion.orden_compra, token=token)
         device_id = getattr(transaccion, 'device_id', '')
         if device_id:
             headers['X-meli-session-id'] = device_id
@@ -162,20 +180,21 @@ class MercadoPago(Proveedor):
 
         return InicioPago(url=url, token=datos['id'], datos=datos)
 
-    def consultar_pago(self, payment_id):
-        _, datos = solicitar('GET', f'{API}/v1/payments/{payment_id}', self._headers())
+    def consultar_pago(self, payment_id, token=None):
+        _, datos = solicitar('GET', f'{API}/v1/payments/{payment_id}', self._headers(token=token))
         return self._resultado(datos)
 
     def consultar(self, transaccion):
+        token = self._token_para(transaccion)
         if transaccion.referencia_proveedor:
-            return self.consultar_pago(transaccion.referencia_proveedor)
+            return self.consultar_pago(transaccion.referencia_proveedor, token=token)
 
         parametros = urllib.parse.urlencode({
             'external_reference': transaccion.orden_compra,
             'sort': 'date_created',
             'criteria': 'desc',
         })
-        _, datos = solicitar('GET', f'{API}/v1/payments/search?{parametros}', self._headers())
+        _, datos = solicitar('GET', f'{API}/v1/payments/search?{parametros}', self._headers(token=token))
         pagos = datos.get('results') or []
         if not pagos:
             return ResultadoPago(estado='pendiente', detalle='Mercado Pago aún no registra el pago.')
@@ -237,7 +256,9 @@ class MercadoPago(Proveedor):
         try:
             _, datos = solicitar(
                 'POST', f'{API}/v1/payments/{transaccion.referencia_proveedor}/refunds',
-                self._headers(idempotencia=f'reembolso-{transaccion.codigo}'), json_body={},
+                self._headers(idempotencia=f'reembolso-{transaccion.codigo}',
+                              token=self._token_para(transaccion)),
+                json_body={},
             )
         except ErrorProveedor as exc:
             if exc.status is None or exc.status >= 500:

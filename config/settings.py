@@ -283,6 +283,11 @@ FLOW_SECRET_KEY = _env('FLOW_SECRET_KEY')
 # Mercado Pago (usa un Access Token TEST-... para pruebas)
 MERCADOPAGO_ACCESS_TOKEN = _env('MERCADOPAGO_ACCESS_TOKEN')
 MERCADOPAGO_WEBHOOK_SECRET = _env('MERCADOPAGO_WEBHOOK_SECRET')
+# Split de Pagos (marketplace): credenciales de la aplicación para conectar cuentas de comercios
+MERCADOPAGO_CLIENT_ID = _env('MERCADOPAGO_CLIENT_ID')
+MERCADOPAGO_CLIENT_SECRET = _env('MERCADOPAGO_CLIENT_SECRET')
+MERCADOPAGO_OAUTH_PKCE = _env('MERCADOPAGO_OAUTH_PKCE', '1').lower() in ('1', 'true', 'si', 'sí', 'yes')
+MERCADOPAGO_AUTH_URL = _env('MERCADOPAGO_AUTH_URL', 'https://auth.mercadopago.com/authorization')
 
 # Binance Pay (cuenta de comercio de la empresa: merchant.binance.com)
 BINANCE_PAY_API_KEY = _env('BINANCE_PAY_API_KEY')

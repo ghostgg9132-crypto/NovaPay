@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.utils import timezone
 
 from . import servicios
-from .models import EnlacePago, EventoPago, Liquidacion, Transaccion
+from .models import CuentaMercadoPago, EnlacePago, EventoPago, Liquidacion, Transaccion
 
 
 @admin.register(EnlacePago)
@@ -174,3 +174,16 @@ class LiquidacionAdmin(admin.ModelAdmin):
     def anular(self, request, queryset):
         n = queryset.filter(estado=Liquidacion.Estados.PENDIENTE).update(estado=Liquidacion.Estados.ANULADA)
         self.message_user(request, f'{n} liquidación(es) anuladas.')
+
+
+@admin.register(CuentaMercadoPago)
+class CuentaMercadoPagoAdmin(admin.ModelAdmin):
+    list_display = ('comercio', 'mp_user_id', 'apodo', 'activa', 'expira', 'conectada')
+    list_filter = ('activa',)
+    search_fields = ('comercio__email', 'mp_user_id', 'apodo')
+    # Los tokens nunca se muestran
+    fields = ('comercio', 'mp_user_id', 'apodo', 'public_key', 'activa', 'error', 'expira', 'conectada', 'actualizada')
+    readonly_fields = ('comercio', 'mp_user_id', 'apodo', 'public_key', 'error', 'expira', 'conectada', 'actualizada')
+
+    def has_add_permission(self, request):
+        return False

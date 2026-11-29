@@ -3,3 +3,4 @@ psycopg[binary]>=3.2
 whitenoise>=6.7
 gunicorn>=23.0
 segno>=1.6
+cryptography>=42

@@ -252,6 +252,10 @@ class Transaccion(models.Model):
     # Hecho con credenciales de prueba: nunca se liquida
     es_prueba = models.BooleanField(default=False)
 
+    # Split de Pagos de Mercado Pago: id de la cuenta del comercio que recibió el dinero.
+    # Si tiene valor, el pago ya llegó directo al comercio y NovaPay solo recibió su comisión.
+    mp_vendedor_id = models.CharField(max_length=30, blank=True, default='')
+
     autorizado = models.DateTimeField(null=True, blank=True)
 
     creado = models.DateTimeField(auto_now_add=True)
@@ -327,6 +331,10 @@ class Transaccion(models.Model):
             if codigo in (self.detalle_estado or ''):
                 return texto
         return ''
+
+    @property
+    def cobro_directo(self):
+        return bool(self.mp_vendedor_id)
 
     @property
     def monto_cobrado_texto(self):
@@ -445,3 +453,30 @@ class Liquidacion(models.Model):
 
     def __str__(self):
         return f'Liquidación {self.monto} {self.moneda} - {self.comercio}'
+
+
+class CuentaMercadoPago(models.Model):
+    """Cuenta de Mercado Pago de un comercio, conectada por OAuth (Split de Pagos 1:1).
+
+    Los tokens se guardan cifrados (ver pagos.mp_marketplace).
+    """
+    comercio = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='cuenta_mercadopago'
+    )
+    mp_user_id = models.CharField(max_length=30, unique=True)
+    apodo = models.CharField(max_length=150, blank=True)
+    access_token = models.TextField()
+    refresh_token = models.TextField()
+    public_key = models.CharField(max_length=100, blank=True)
+    expira = models.DateTimeField()
+    activa = models.BooleanField(default=True)
+    error = models.CharField(max_length=255, blank=True)
+    conectada = models.DateTimeField(auto_now_add=True)
+    actualizada = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = 'Cuenta Mercado Pago de comercio'
+        verbose_name_plural = 'Cuentas Mercado Pago de comercios'
+
+    def __str__(self):
+        return f'{self.comercio} → MP {self.mp_user_id}'
