@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}{{ enlace.descripcion }} | Link de pago | NovaPay{% endblock %}
+
+{% block content %}
+<section class="payment-container">
+    <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">
+        <h1>{{ enlace.descripcion }}</h1>
+        <span class="estado {{ enlace.estado }}">{{ enlace.get_estado_display }}</span>
+    </div>
+
+    <div class="payment-amount">
+        <p>Monto del cobro</p>
+        <h1>{% if enlace.moneda == 'CLP' %}${{ enlace.monto|floatformat:"0g" }} CLP{% else %}{{ enlace.monto|floatformat:"2g" }} USD{% endif %}</h1>
+        <small>
+            Comisión NovaPay {{ enlace.comision_objetivo }} ({{ enlace.porcentaje_comision|floatformat:"-2" }}%) ·
+            recibes {{ enlace.monto_comercio_objetivo }} {{ enlace.moneda }}
+        </small>
+    </div>
+
+    {% if enlace.estado == 'pendiente' %}
+        <h2>Comparte tu link de pago</h2>
+        <div class="enlace-compartir">
+            <div class="qr-enlace">{{ qr|safe }}</div>
+            <div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:12px">
+                <div class="copiar">
+                    <input type="text" id="url-enlace" readonly value="{{ url }}" onclick="this.select()">
+                    <button type="button" class="btn" onclick="copiarEnlace(this)">Copiar</button>
+                </div>
+                <div style="display:flex;gap:10px;flex-wrap:wrap">
+                    <a class="btn exito" href="{{ whatsapp }}" target="_blank" rel="noopener">Enviar por WhatsApp</a>
+                    <a class="btn secundario" href="{{ correo }}">Enviar por correo</a>
+                    <a class="btn secundario" href="{% url 'detalle_pago' enlace.codigo %}" target="_blank">Ver como cliente</a>
+                </div>
+                <p class="ayuda">
+                    Tu cliente abre el link, elige cómo pagar y recibe su comprobante. El QR sirve para cobrar en persona.
+                    {% if enlace.expira %}Vence el {{ enlace.expira|date:"d/m/Y H:i" }}.{% else %}No vence.{% endif %}
+                </p>
+            </div>
+        </div>
+    {% elif enlace.estado == 'pagado' %}
+        <p class="mensaje success">Este cobro ya fue pagado.</p>
+    {% elif enlace.estado == 'expirado' %}
+        <p class="panel-notice">Este link venció. Crea uno nuevo si tu cliente aún necesita pagar.</p>
+    {% else %}
+        <p class="panel-notice">Este cobro fue cancelado.</p>
+    {% endif %}
+
+    <h2>Pagos de este link</h2>
+    {% if transacciones %}
+        <div class="table-container">
+            <table>
+                <thead><tr><th>Fecha</th><th>Medio</th><th>Cobrado</th><th>Estado</th><th></th></tr></thead>
+                <tbody>
+                {% for t in transacciones %}
+                    <tr>
+                        <td>{{ t.creado|date:"d/m/Y H:i" }}</td>
+                        <td>{{ t.proveedor }}</td>
+                        <td>{{ t.monto_cobrado_texto }}</td>
+                        <td><span class="estado {{ t.estado }}">{{ t.get_estado_display }}</span>{% if t.requiere_revision %} ⚠️{% endif %}</td>
+                        <td><a href="{% url 'detalle_transaccion' t.codigo %}" style="color:var(--primary-light)">Ver</a></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p>Todavía nadie ha intentado pagar este link.</p>
+    {% endif %}
+
+    <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+        <a href="{% url 'mis_enlaces' %}">← Mis cobros</a>
+        <a href="{% url 'crear_enlace' %}">+ Crear otro cobro</a>
+        {% if enlace.puede_cancelarse %}
+            <form method="POST" action="{% url 'cancelar_enlace' enlace.codigo %}"
+                  onsubmit="return confirm('¿Cancelar este cobro? El link dejará de aceptar pagos.');">
+                {% csrf_token %}
+                <button type="submit" class="link-button">Cancelar cobro</button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copiarEnlace(boton) {
+  var campo = document.getElementById('url-enlace');
+  navigator.clipboard.writeText(campo.value).then(function () {
+    boton.textContent = '¡Copiado!';
+    setTimeout(function () { boton.textContent = 'Copiar'; }, 2000);
+  });
+}
+</script>
+{% endblock %}

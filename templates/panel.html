@@ -352,7 +352,7 @@
         <div class="panel-actions">
 
             <article class="panel-action">
-                <h3>🔗 Enlaces de pago</h3>
+                <h3>🔗 Links de pago</h3>
 
                 <p>
                     Crea cobros para tus clientes y comparte
@@ -369,8 +369,8 @@
                     Ver mis cobros
                 </a>
 
-                <span class="panel-status">
-                    GENERACIÓN DISPONIBLE
+                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
+                    ACTIVO
                 </span>
             </article>
 
@@ -386,8 +386,8 @@
                     Abrir conversor
                 </a>
 
-                <span class="panel-status">
-                    CONVERSIÓN DISPONIBLE
+                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
+                    ACTIVO
                 </span>
             </article>
 
@@ -403,8 +403,8 @@
                     Ver transacciones
                 </a>
 
-                <span class="panel-status">
-                    HISTORIAL DISPONIBLE
+                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
+                    ACTIVO
                 </span>
             </article>
 
@@ -421,8 +421,8 @@
                     Configurar recepción
                 </a>
 
-                <span class="panel-status">
-                    CONFIGURACIÓN DISPONIBLE
+                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
+                    ACTIVO
                 </span>
             </article>
 
@@ -440,8 +440,8 @@
                     Administrar proveedores
                 </a>
 
-                <span class="panel-status">
-                    MEDIOS DE PAGO
+                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
+                    {{ proveedores_activos|length }} ACTIVO{{ proveedores_activos|length|pluralize }}
                 </span>
             </article>
 
@@ -452,6 +452,58 @@
             Comparte el enlace de cada cobro y tu cliente paga desde ahí.
         </div>
 
+    </section>
+
+    <!-- ACTIVIDAD RECIENTE -->
+    <section class="panel-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <h2>Últimos links de pago</h2>
+            {% if comercio_aprobado %}<a class="panel-button" href="{% url 'crear_enlace' %}">+ Crear link de pago</a>{% endif %}
+        </div>
+        <div class="table-scroll">
+            <table class="panel-table">
+                <thead><tr><th>Cobro</th><th>Monto</th><th>Estado</th><th>Creado</th><th></th></tr></thead>
+                <tbody>
+                {% for enlace in ultimos_enlaces %}
+                    <tr>
+                        <td>{{ enlace.descripcion }}</td>
+                        <td>{{ enlace.monto }} {{ enlace.moneda }}</td>
+                        <td>{{ enlace.get_estado_display }}</td>
+                        <td>{{ enlace.creado|date:"d/m/Y H:i" }}</td>
+                        <td><a href="{% url 'detalle_enlace' enlace.codigo %}">Compartir / ver</a></td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5">Aún no creas links de pago.{% if comercio_aprobado %} <a href="{% url 'crear_enlace' %}">Crea el primero</a>.{% endif %}</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel-section">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+            <h2>Últimos pagos</h2>
+            <a class="panel-button secondary" href="{% url 'mis_transacciones' %}">Ver todos</a>
+        </div>
+        <div class="table-scroll">
+            <table class="panel-table">
+                <thead><tr><th>Fecha</th><th>Cobro</th><th>Medio</th><th>Monto</th><th>Para ti</th><th>Estado</th></tr></thead>
+                <tbody>
+                {% for t in ultimas_transacciones %}
+                    <tr>
+                        <td><a href="{% url 'detalle_transaccion' t.codigo %}">{{ t.creado|date:"d/m H:i" }}</a></td>
+                        <td>{{ t.enlace.descripcion }}</td>
+                        <td>{{ t.proveedor }}</td>
+                        <td>{{ t.monto }} {{ t.moneda }}</td>
+                        <td>{{ t.monto_comercio }} {{ t.moneda }}</td>
+                        <td>{{ t.get_estado_display }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="6">Todavía no recibes pagos.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </section>
 
     <!-- INFORMACIÓN DEL COMERCIO -->
@@ -485,7 +537,7 @@
                             {{ request.user.email }}
                         </td>
 
-                        <td>Cuenta creada</td>
+                        <td>{% if comercio_aprobado %}Aprobado para cobrar{% else %}En revisión{% endif %}</td>
                     </tr>
                 </tbody>
 

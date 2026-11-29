@@ -64,8 +64,8 @@ class EnlaceTests(TestCase):
         respuesta = self.client.post(reverse('crear_enlace'), {
             'descripcion': 'Nuevo', 'monto': '2500', 'moneda': 'CLP'
         })
-        self.assertRedirects(respuesta, reverse('mis_enlaces'))
-        self.assertTrue(EnlacePago.objects.filter(descripcion='Nuevo').exists())
+        nuevo = EnlacePago.objects.get(descripcion='Nuevo')
+        self.assertRedirects(respuesta, reverse('detalle_enlace', args=[nuevo.codigo]))
 
     def test_cancelar_enlace_propio(self):
         self.client.force_login(self.comercio)

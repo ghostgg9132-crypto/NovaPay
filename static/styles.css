@@ -1228,3 +1228,7 @@ footer > span {
   .datos-lista { grid-template-columns: 1fr; gap: 2px; }
   .datos-lista dd { margin-bottom: 8px; }
 }
+
+.enlace-compartir { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+.qr-enlace { background: #fff; padding: 10px; border-radius: 12px; line-height: 0; }
+.qr-enlace svg { width: 180px; height: 180px; }

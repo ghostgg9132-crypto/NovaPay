@@ -5,6 +5,7 @@ urlpatterns = [
     # Comercio
     path('crear/', views.crear_enlace, name='crear_enlace'),
     path('mis-enlaces/', views.mis_enlaces, name='mis_enlaces'),
+    path('enlace/<uuid:codigo>/', views.detalle_enlace, name='detalle_enlace'),
     path('mis-transacciones/', views.mis_transacciones, name='mis_transacciones'),
     path('transaccion/<uuid:codigo>/', views.detalle_transaccion, name='detalle_transaccion'),
     path('transaccion/<uuid:codigo>/reembolsar/', views.reembolsar_transaccion, name='reembolsar_transaccion'),

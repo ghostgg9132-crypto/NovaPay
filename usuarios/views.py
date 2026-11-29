@@ -210,6 +210,10 @@ def panel(request):
         'proveedores_activos': proveedores.disponibles(),
 
         'comercio_aprobado': request.user.aprobado,
+
+        'ultimos_enlaces': enlaces.order_by('-creado')[:5],
+
+        'ultimas_transacciones': transacciones.select_related('enlace').order_by('-creado')[:6],
     }
 
     return render(request, 'panel.html', contexto)
@@ -251,20 +255,88 @@ def preferencias_liquidacion(request):
 
 @user_passes_test(es_administrador, login_url='login')
 def admin_panel(request):
-    comercios = Usuario.objects.filter(
-        rol='comercio'
-    ).order_by('-date_joined')
+    from datetime import timedelta
+    from django.utils import timezone
+    from pagos.models import EventoPago, Liquidacion
+    from pagos import servicios
+
+    if request.method == 'POST':
+        return _accion_admin(request)
+
+    comercios = Usuario.objects.filter(rol='comercio').order_by('-date_joined')
+    aprobadas = Transaccion.objects.filter(estado=Transaccion.Estados.APROBADA, es_prueba=False)
+    hace_30 = timezone.now() - timedelta(days=30)
+
+    def por_moneda(qs):
+        return list(
+            qs.values('moneda').annotate(
+                cantidad=Count('id'),
+                volumen=Sum('monto'),
+                comisiones=Sum('comision'),
+                para_comercios=Sum('monto_comercio'),
+            ).order_by('moneda')
+        )
+
+    saldo_por_comercio = []
+    for comercio in comercios.filter(aprobado=True):
+        filas = list(
+            servicios.saldo_por_liquidar(comercio).values('moneda').annotate(total=Sum('monto_comercio'))
+        )
+        if filas:
+            saldo_por_comercio.append({'comercio': comercio, 'saldos': filas})
 
     contexto = {
-        'comercios': comercios,
+        'comercios': comercios[:50],
         'total_comercios': comercios.count(),
-
-        'total_administradores': Usuario.objects.filter(
-            rol='administrador'
-        ).count(),
+        'comercios_pendientes': comercios.filter(aprobado=False, is_active=True),
+        'total_administradores': Usuario.objects.filter(rol='administrador').count(),
+        'totales_historicos': por_moneda(aprobadas),
+        'totales_30_dias': por_moneda(aprobadas.filter(autorizado__gte=hace_30)),
+        'pagos_en_revision': Transaccion.objects.filter(requiere_revision=True).select_related('enlace__comercio')[:20],
+        'reembolsos_en_proceso': Transaccion.objects.filter(reembolso_en_proceso=True).count(),
+        'usdt_sin_cobro': EventoPago.objects.filter(tipo='usdt_sin_cobro').count(),
+        'liquidaciones_pendientes': Liquidacion.objects.filter(estado=Liquidacion.Estados.PENDIENTE).select_related('comercio'),
+        'saldo_por_comercio': saldo_por_comercio,
+        'ultimas_transacciones': Transaccion.objects.select_related('enlace__comercio').order_by('-creado')[:15],
+        'proveedores': [(p, proveedores.obtener(p.clave) is not None) for p in proveedores.todos() if p.clave != 'simulador'],
+        'comision_porcentaje': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.'),
     }
 
     return render(request, 'admin_panel.html', contexto)
+
+
+def _accion_admin(request):
+    from django.utils import timezone
+    from pagos import servicios
+
+    accion = request.POST.get('accion')
+    comercio = Usuario.objects.filter(pk=request.POST.get('comercio'), rol='comercio').first()
+    if comercio is None:
+        messages.error(request, 'Comercio no encontrado.')
+        return redirect('admin_panel')
+
+    if accion == 'aprobar' and not comercio.aprobado:
+        comercio.aprobado = True
+        comercio.aprobado_en = timezone.now()
+        comercio.save(update_fields=['aprobado', 'aprobado_en'])
+        verificacion.avisar_aprobacion(comercio)
+        messages.success(request, f'{comercio.nombre_comercio or comercio.email} fue aprobado y ya puede cobrar.')
+    elif accion == 'suspender' and comercio.aprobado:
+        comercio.aprobado = False
+        comercio.save(update_fields=['aprobado'])
+        messages.success(request, f'{comercio.nombre_comercio or comercio.email} fue suspendido: ya no puede cobrar.')
+    elif accion == 'liquidar':
+        creadas = servicios.generar_liquidaciones(comercio)
+        if creadas:
+            detalle = ', '.join(f'{l.monto} {l.moneda}' for l in creadas)
+            messages.success(
+                request,
+                f'Liquidación generada para {comercio.nombre_comercio or comercio.email}: {detalle}. '
+                'Transfiere y márcala como transferida en /admin → Liquidaciones.'
+            )
+        else:
+            messages.info(request, 'Ese comercio no tiene saldo por liquidar.')
+    return redirect('admin_panel')
 
 
 @require_POST

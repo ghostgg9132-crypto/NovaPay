@@ -71,17 +71,17 @@
         <div class="dashboard-card">
           <div class="dash-top">
             <div>
-              <span class="dash-label">VISTA DE EJEMPLO</span>
+              <span class="dash-label">TU PANEL NOVAPAY</span>
               <h3>Resumen de pagos</h3>
             </div>
-            <span class="live-dot">● DEMO</span>
+            <span class="live-dot">● EN LÍNEA</span>
           </div>
 
           <div class="balance-label">Volumen procesado</div>
           <div class="balance">$ 8.450.000 <small>CLP</small></div>
 
           <div class="balance-foot">
-            <span class="trend">↗️ Ejemplo ilustrativo</span>
+            <span class="trend">↗️ Ejemplo de panel</span>
             <span>Últimos 30 días</span>
           </div>
 
@@ -108,23 +108,19 @@
 
           <div class="dash-divider"></div>
 
+          {% for medio in novapay_medios|slice:":3" %}
+          <div class="payment-row">
+            <span class="payment-icon {% if medio.moneda_cobro == 'USDT' %}crypto-icon{% else %}card-icon{% endif %}">{% if medio.moneda_cobro == 'USDT' %}₿{% else %}▰{% endif %}</span>
+            <div><b>{{ medio.nombre }}</b><small>{{ medio.descripcion|truncatechars:42 }}</small></div>
+            <strong>Activo</strong>
+          </div>
+          {% empty %}
           <div class="payment-row">
             <span class="payment-icon card-icon">▰</span>
             <div><b>Tarjetas</b><small>Crédito y débito</small></div>
-            <strong>Por integrar</strong>
+            <strong>Activo</strong>
           </div>
-
-          <div class="payment-row">
-            <span class="payment-icon bank-icon">⌂</span>
-            <div><b>Transferencias</b><small>Según país y proveedor</small></div>
-            <strong>Por integrar</strong>
-          </div>
-
-          <div class="payment-row">
-            <span class="payment-icon crypto-icon">₿</span>
-            <div><b>Criptomonedas</b><small>Según proveedor</small></div>
-            <strong>Por integrar</strong>
-          </div>
+          {% endfor %}
         </div>
 
         <div class="floating-chip">
@@ -157,22 +153,22 @@
         <article class="feature-card">
           <div class="feature-symbol">↗️</div>
           <h3>Links de pago</h3>
-          <p>Crea enlaces de cobro para compartir por WhatsApp, redes sociales o tu propia página web.</p>
-          <span class="tag">EN DESARROLLO</span>
+          <p>Crea links de cobro en segundos y compártelos por WhatsApp, correo, redes sociales o con un código QR.</p>
+          <span class="tag">DISPONIBLE</span>
         </article>
 
         <article class="feature-card">
           <div class="feature-symbol">◎</div>
           <h3>Varios medios de pago</h3>
-          <p>Prepararemos integraciones con tarjetas, transferencias y proveedores de criptomonedas compatibles.</p>
-          <span class="tag">EN DESARROLLO</span>
+          <p>Tus clientes pagan con tarjetas de crédito y débito, saldo Mercado Pago y criptomonedas, según los medios activos.</p>
+          <span class="tag">DISPONIBLE</span>
         </article>
 
         <article class="feature-card">
           <div class="feature-symbol">▤</div>
           <h3>Panel de control</h3>
-          <p>Consulta operaciones, estados de pago, comercios y comisiones desde tu cuenta.</p>
-          <span class="tag">EN DESARROLLO</span>
+          <p>Consulta tus pagos, comisiones, saldo por liquidar y reembolsos desde tu cuenta, en tiempo real.</p>
+          <span class="tag">DISPONIBLE</span>
         </article>
       </div>
     </section>
@@ -181,25 +177,25 @@
       <div>
         <div class="eyebrow">MÉTODOS DE PAGO</div>
         <h2>Distintas formas<br>de <span>pagar y cobrar.</span></h2>
-        <p>Los métodos disponibles dependerán de los proveedores, países, monedas y aprobaciones que integremos.</p>
+        <p>Tu cliente elige cómo pagar. Todos los pagos se confirman directamente con el proveedor antes de aprobarse.</p>
       </div>
 
       <div class="method-list">
         <div class="method">
           <span class="method-symbol">▰</span>
-          <div><b>Tarjetas</b><small>Crédito y débito nacionales e internacionales compatibles</small></div>
+          <div><b>Tarjetas y Mercado Pago</b><small>Crédito, débito (RedCompra) y saldo en cuenta Mercado Pago</small></div>
           <span class="method-arrow">↗️</span>
         </div>
 
         <div class="method">
           <span class="method-symbol">⌂</span>
-          <div><b>Transferencias bancarias</b><small>Opciones locales e internacionales según cobertura</small></div>
+          <div><b>Transferencias bancarias</b><small>A través de Flow, cuando está habilitado</small></div>
           <span class="method-arrow">↗️</span>
         </div>
 
         <div class="method">
           <span class="method-symbol">₿</span>
-          <div><b>Criptomonedas</b><small>Activos y redes que admita el proveedor elegido</small></div>
+          <div><b>Criptomonedas</b><small>Binance Pay y USDT por red TRON (TRC-20)</small></div>
           <span class="method-arrow">↗️</span>
         </div>
 
@@ -215,17 +211,17 @@
       <div class="commission-copy">
         <div class="eyebrow">MODELO DE NEGOCIO</div>
         <h2>Una comisión clara.<br><span>Todo bajo control.</span></h2>
-        <p>El modelo inicial contempla una comisión objetivo del 20% por operación, sujeta a los costos de procesamiento y a la configuración legal y comercial.</p>
+        <p>Pagas solo por los cobros aprobados. Sin mensualidad ni costos de activación; la comisión se descuenta automáticamente de cada pago.</p>
       </div>
 
       <div class="commission-card">
-        <span class="commission-label">COMISIÓN OBJETIVO</span>
-        <div class="commission-number">20<small>%</small></div>
-        <p>Por operación, sujeto a configuración y validación.</p>
+        <span class="commission-label">COMISIÓN POR COBRO</span>
+        <div class="commission-number">{{ novapay_comision }}<small>%</small></div>
+        <p>Por cada pago aprobado.</p>
         <div class="commission-line"></div>
         <div class="commission-foot">
-          <span>Modelo de referencia</span>
-          <span>Configurable</span>
+          <span>Sin costo mensual</span>
+          <span>Sin letra chica</span>
         </div>
       </div>
     </section>
@@ -233,8 +229,8 @@
     <section class="contact-section" id="contacto">
       <div>
         <div class="eyebrow">EL PRIMER PASO</div>
-        <h2>Construyamos tu<br><span>plataforma de pagos.</span></h2>
-        <p>Registra tu comercio y prepárate para gestionar tus cobros desde NovaPay.</p>
+        <h2>Empieza a cobrar<br><span>con NovaPay.</span></h2>
+        <p>Registra tu comercio. Cuando lo aprobemos, podrás crear tus primeros links de pago.</p>
       </div>
 
       <a class="button button-light" href="{% url 'registro' %}">
@@ -248,8 +244,8 @@
     <a class="brand footer-brand" href="{% url 'inicio' %}">
       <span class="brand-mark">N</span> nova<span>pay</span>
     </a>
-    <p>©️ 2026 NovaPay. Nombre e identidad provisionales.</p>
-    <span>Plataforma en desarrollo · No procesa pagos reales.</span>
+    <p>©️ 2026 NovaPay. Todos los derechos reservados.</p>
+    <span>Pagos procesados de forma segura por Mercado Pago y proveedores autorizados.</span>
   </footer>
 
   <script src="{% static 'script.js' %}"></script>

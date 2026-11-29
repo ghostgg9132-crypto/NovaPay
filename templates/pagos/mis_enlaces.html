@@ -27,7 +27,7 @@
                 <tbody>
                     {% for enlace in enlaces %}
                     <tr>
-                        <td>{{ enlace.descripcion }}</td>
+                        <td><a href="{% url 'detalle_enlace' enlace.codigo %}" style="color:var(--primary-light)">{{ enlace.descripcion }}</a></td>
                         <td>{{ enlace.monto }} {{ enlace.moneda }}</td>
                         <td>{{ enlace.comision_objetivo }} {{ enlace.moneda }} ({{ enlace.porcentaje_comision|floatformat:"-2" }}%)</td>
                         <td>{{ enlace.monto_comercio_objetivo }} {{ enlace.moneda }}</td>
@@ -37,7 +37,7 @@
                                 <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'detalle_pago' enlace.codigo %}" onclick="this.select()">
                                 <button type="button" class="link-button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value);this.textContent='Copiado'">Copiar</button>
                             </div>
-                            <a href="{% url 'detalle_pago' enlace.codigo %}" target="_blank">Abrir</a>
+                            <a href="{% url 'detalle_enlace' enlace.codigo %}">QR y compartir</a>
                         </td>
                         <td>
                             {% if enlace.puede_cancelarse %}

@@ -1,5 +1,6 @@
 import json
 import logging
+import urllib.parse
 import urllib.request
 from decimal import Decimal, InvalidOperation
 
@@ -161,9 +162,9 @@ def crear_enlace(request):
 
             messages.success(
                 request,
-                'Enlace de pago creado. Compártelo con tu cliente para que pague.'
+                'Link de pago creado. Compártelo con tu cliente para que pague.'
             )
-            return redirect('mis_enlaces')
+            return redirect('detalle_enlace', codigo=enlace.codigo)
     else:
         form = EnlacePagoForm()
 
@@ -190,6 +191,29 @@ def mis_enlaces(request):
         'pagos/mis_enlaces.html',
         {'enlaces': enlaces}
     )
+
+
+@login_required
+def detalle_enlace(request, codigo):
+    """Vista del comercio de un link de pago: URL, QR, compartir y pagos recibidos."""
+    enlace = get_object_or_404(EnlacePago, codigo=codigo, comercio=request.user)
+    enlace.actualizar_expiracion()
+
+    url = _url_absoluta(request, reverse('detalle_pago', args=[enlace.codigo]))
+
+    import segno
+    qr = segno.make(url, error='m').svg_inline(scale=4, dark='#101827', light='#ffffff')
+
+    texto = f'Hola, aquí puedes pagar "{enlace.descripcion}" de forma segura: {url}'
+    return render(request, 'pagos/detalle_enlace.html', {
+        'enlace': enlace,
+        'url': url,
+        'qr': qr,
+        'whatsapp': 'https://wa.me/?text=' + urllib.parse.quote(texto),
+        'correo': 'mailto:?subject=' + urllib.parse.quote(f'Link de pago: {enlace.descripcion}')
+                  + '&body=' + urllib.parse.quote(texto),
+        'transacciones': enlace.transacciones.order_by('-creado'),
+    })
 
 
 @login_required
