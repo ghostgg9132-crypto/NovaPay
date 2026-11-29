@@ -62,9 +62,38 @@ class MercadoPago(Proveedor):
     def token(self):
         return getattr(settings, 'MERCADOPAGO_ACCESS_TOKEN', '')
 
+    def cuenta(self):
+        """Datos de la cuenta dueña del token (GET /users/me), guardados 1 hora."""
+        from django.core.cache import cache
+        import hashlib
+
+        clave = 'novapay:mp:cuenta:' + hashlib.sha256(self.token.encode()).hexdigest()[:16]
+        datos = cache.get(clave)
+        if datos is None:
+            try:
+                _, datos = solicitar('GET', f'{API}/users/me', self._headers(), timeout=10)
+            except ErrorProveedor:
+                return {}
+            cache.set(clave, datos, 3600)
+        return datos
+
+    @staticmethod
+    def _es_usuario_de_prueba(cuenta):
+        etiquetas = [str(t).lower() for t in (cuenta.get('tags') or [])]
+        apodo = str(cuenta.get('nickname') or '').upper()
+        correo = str(cuenta.get('email') or '').lower()
+        return (
+            'test_user' in etiquetas
+            or apodo.startswith(('TESTUSER', 'TEST_USER', 'TETE'))
+            or correo.endswith('@testuser.com')
+        )
+
     @property
     def es_prueba(self):
-        return self.token.startswith('TEST-')
+        if self.token.startswith('TEST-'):
+            return True
+        # Las cuentas de prueba de Mercado Pago también entregan tokens APP_USR-
+        return self._es_usuario_de_prueba(self.cuenta())
 
     def disponible(self):
         return bool(self.token)
@@ -92,8 +121,8 @@ class MercadoPago(Proveedor):
             },
             'statement_descriptor': 'NOVAPAY',
         }
-        if transaccion.email_pagador:
-            cuerpo['payer'] = {'email': transaccion.email_pagador}
+        # No se envía el correo del pagador: si pertenece a una cuenta de otro tipo (prueba/real)
+        # Mercado Pago rechaza el pago ("una de las partes es de prueba")
 
         # Mercado Pago solo acepta auto_return y webhooks con URLs públicas https
         if url_retorno.startswith('https://'):
@@ -160,6 +189,34 @@ class MercadoPago(Proveedor):
             detalle=f'Mercado Pago: {estado_mp} ({datos.get("status_detail", "")})',
             datos=datos,
         )
+
+    def verificar_credenciales(self):
+        cuenta = self.cuenta()
+        partes = [
+            f'cuenta {cuenta.get("nickname", "?")}',
+            f'correo {cuenta.get("email", "?")}',
+            f'país {cuenta.get("site_id", "?")}',
+        ]
+        if cuenta and self._es_usuario_de_prueba(cuenta):
+            raise ErrorProveedor(
+                'el token pertenece a una CUENTA DE PRUEBA de Mercado Pago (' + ', '.join(partes) + '). '
+                'Usa las credenciales de producción de la cuenta real de la empresa.'
+            )
+        if cuenta.get('site_id') and cuenta.get('site_id') != 'MLC':
+            raise ErrorProveedor(
+                'la cuenta no es de Mercado Pago Chile (' + ', '.join(partes) + '); NovaPay cobra en CLP.'
+            )
+
+        _, datos = solicitar('POST', f'{API}/checkout/preferences', self._headers(), json_body={
+            'items': [{'title': 'Verificación NovaPay', 'quantity': 1, 'currency_id': 'CLP', 'unit_price': 1000}],
+            'external_reference': 'verificacion-novapay',
+        })
+        if not datos.get('init_point'):
+            raise ErrorProveedor('Mercado Pago no devolvió init_point.', datos=datos)
+
+        if not cuenta:
+            return 'preferencia creada (no se pudo leer la cuenta dueña del token)'
+        return 'credenciales reales: ' + ', '.join(partes)
 
     def reembolsar(self, transaccion, monto):
         try:

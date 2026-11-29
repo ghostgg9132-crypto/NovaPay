@@ -65,7 +65,7 @@ class Command(BaseCommand):
             return f'credenciales aceptadas (respuesta esperada {exc.status} para token de prueba)'
         return 'credenciales aceptadas'
 
-    def _probar_mercadopago(self, mp):
+    def _probar_mercadopago_antiguo(self, mp):
         _, datos = solicitar('POST', f'{MP_API}/checkout/preferences', mp._headers(), json_body={
             'items': [{'title': 'Verificación NovaPay', 'quantity': 1, 'currency_id': 'CLP', 'unit_price': 1000}],
             'external_reference': 'verificacion-novapay',

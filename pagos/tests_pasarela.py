@@ -493,3 +493,39 @@ class RevisionSeguridadTests(BasePasarela):
     def test_admin_no_permite_editar_estado_de_liquidacion(self):
         from django.contrib.admin.sites import site
         self.assertIn('estado', site._registry[Liquidacion].readonly_fields)
+
+
+@override_settings(MERCADOPAGO_ACCESS_TOKEN='APP_USR-123', NOVAPAY_PERMITIR_PRUEBAS=False)
+class MercadoPagoCuentaPruebaTests(BasePasarela):
+
+    def setUp(self):
+        super().setUp()
+        from django.core.cache import cache
+        cache.clear()
+
+    def test_token_app_usr_de_cuenta_de_prueba_queda_bloqueado(self):
+        from . import proveedores
+        cuenta = {'id': 1, 'nickname': 'TESTUSER123456', 'email': 'test_user_1@testuser.com',
+                  'site_id': 'MLC', 'tags': ['normal', 'test_user']}
+        with mock.patch('pagos.proveedores.mercadopago.solicitar', return_value=(200, cuenta)):
+            self.assertIsNone(proveedores.obtener('mercadopago'))
+            with self.assertRaises(ErrorProveedor) as error:
+                proveedores.obtener_cualquiera('mercadopago').verificar_credenciales()
+        self.assertIn('CUENTA DE PRUEBA', str(error.exception))
+
+    def test_cuenta_real_chilena_habilitada(self):
+        from . import proveedores
+        cuenta = {'id': 2, 'nickname': 'NOVATIENDA', 'email': 'pagos@empresa.cl', 'site_id': 'MLC',
+                  'tags': ['normal']}
+        with mock.patch('pagos.proveedores.mercadopago.solicitar', return_value=(200, cuenta)):
+            self.assertIsNotNone(proveedores.obtener('mercadopago'))
+
+    def test_no_envia_correo_del_pagador(self):
+        cuenta = {'id': 2, 'nickname': 'NOVATIENDA', 'site_id': 'MLC', 'tags': ['normal']}
+        pref = {'id': 'P', 'init_point': 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=P'}
+        with mock.patch('pagos.proveedores.mercadopago.solicitar',
+                        side_effect=[(200, cuenta), (200, pref)]) as api:
+            self.client.post(reverse('iniciar_pago', args=[self.enlace.codigo]),
+                             {'proveedor': 'mercadopago', 'email': 'cliente@gmail.com'})
+        cuerpo = api.call_args.kwargs['json_body']
+        self.assertNotIn('payer', cuerpo)
