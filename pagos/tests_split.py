@@ -153,3 +153,25 @@ class SplitMercadoPagoTests(TestCase):
     def test_pagina_muestra_boton_conectar(self):
         r = self.client.get(reverse('mis_proveedores'))
         self.assertContains(r, 'Conectar mi Mercado Pago')
+
+    def test_verificar_proveedores_valida_app_marketplace(self):
+        from io import StringIO
+        from django.core.management import call_command
+        salida = StringIO()
+        llamadas = []
+        with mock.patch('pagos.mp_marketplace.solicitar',
+                        return_value=(200, {'access_token': 'APP_USR-app', 'user_id': 111})), \
+             mock.patch('pagos.proveedores.mercadopago.solicitar', side_effect=api_falsa(llamadas)):
+            call_command('verificar_proveedores', stdout=salida)
+        self.assertIn('OK Split de Pagos', salida.getvalue())
+
+    def test_verificar_proveedores_detecta_app_de_otra_cuenta(self):
+        from io import StringIO
+        from django.core.management import call_command
+        salida = StringIO()
+        llamadas = []
+        with mock.patch('pagos.mp_marketplace.solicitar',
+                        return_value=(200, {'access_token': 'APP_USR-app', 'user_id': 999})), \
+             mock.patch('pagos.proveedores.mercadopago.solicitar', side_effect=api_falsa(llamadas)):
+            call_command('verificar_proveedores', stdout=salida)
+        self.assertIn('otra cuenta', salida.getvalue())

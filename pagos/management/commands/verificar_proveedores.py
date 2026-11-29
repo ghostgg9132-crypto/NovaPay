@@ -39,8 +39,46 @@ class Command(BaseCommand):
                     f'ERROR {proveedor.nombre} [{ambiente}]: {exc} {exc.datos or ""}'
                 ))
 
+        todo_bien = self._verificar_split() and todo_bien
+
         if todo_bien:
             self.stdout.write(self.style.SUCCESS('Todos los proveedores configurados respondieron bien.'))
+
+    def _verificar_split(self):
+        """Split de Pagos: valida Client ID/Secret y que la app sea de la misma cuenta del Access Token."""
+        from django.conf import settings
+        from pagos import mp_marketplace
+        from pagos.models import CuentaMercadoPago
+        from pagos.proveedores.mercadopago import MercadoPago
+
+        if not mp_marketplace.habilitado():
+            self.stdout.write('- Split de Pagos Mercado Pago: sin Client ID / Client Secret (desactivado)')
+            return True
+        try:
+            datos = mp_marketplace._pedir_token({'grant_type': 'client_credentials'})
+        except ErrorProveedor as exc:
+            self.stdout.write(self.style.ERROR(
+                f'ERROR Split de Pagos: Mercado Pago rechazó el Client ID o el Client Secret. {exc.datos or exc}'
+            ))
+            return False
+
+        dueno_app = str(datos.get('user_id') or '')
+        cuenta = MercadoPago().cuenta() if settings.MERCADOPAGO_ACCESS_TOKEN else {}
+        if cuenta and dueno_app and str(cuenta.get('id')) != dueno_app:
+            self.stdout.write(self.style.ERROR(
+                'ERROR Split de Pagos: el Client ID es de otra cuenta que el MERCADOPAGO_ACCESS_TOKEN. '
+                'Usa las 4 credenciales de la misma aplicación.'
+            ))
+            return False
+
+        base = getattr(settings, 'NOVAPAY_URL_BASE', '').rstrip('/') or 'https://TU-DOMINIO'
+        conectados = CuentaMercadoPago.objects.filter(activa=True).count()
+        self.stdout.write(self.style.SUCCESS(
+            f'OK Split de Pagos Mercado Pago: credenciales de la app aceptadas (cuenta {dueno_app or "?"}). '
+            f'Comercios conectados: {conectados}. '
+            f'URL de redireccionamiento a configurar en la app: {base}/pagos/mercadopago/conectado/'
+        ))
+        return True
 
     def _probar_webpay(self, webpay):
         orden = 'NPTEST' + uuid.uuid4().hex[:20].upper()
