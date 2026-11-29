@@ -197,10 +197,30 @@ class MercadoPago(Proveedor):
         _, datos = solicitar('GET', f'{API}/v1/payments/search?{parametros}', self._headers(token=token))
         pagos = datos.get('results') or []
         if not pagos:
+            # Respaldo: la orden del checkout lista los pagos (también los rechazados por
+            # el antifraude) aunque la búsqueda por external_reference todavía no los muestre
+            pagos = self._pagos_de_la_orden(transaccion, token)
+        if not pagos:
             return ResultadoPago(estado='pendiente', detalle='Mercado Pago aún no registra el pago.')
 
         aprobados = [p for p in pagos if p.get('status') == 'approved']
         return self._resultado(aprobados[0] if aprobados else pagos[0])
+
+    def _pagos_de_la_orden(self, transaccion, token):
+        """Pagos completos de la merchant order creada por la preferencia de este cobro."""
+        if not transaccion.token_proveedor:
+            return []
+        parametros = urllib.parse.urlencode({'preference_id': transaccion.token_proveedor})
+        _, datos = solicitar('GET', f'{API}/merchant_orders/search?{parametros}', self._headers(token=token))
+        ids = [
+            p.get('id')
+            for orden in (datos.get('elements') or [])
+            for p in (orden.get('payments') or [])
+            if p.get('id')
+        ]
+        # Se consulta cada pago (el más reciente primero) para tener monto, referencia y motivo
+        pagos = [self.consultar_pago(i, token=token).datos for i in sorted(ids, reverse=True)]
+        return [p for p in pagos if p.get('external_reference') == transaccion.orden_compra]
 
     def _resultado(self, datos):
         estado_mp = datos.get('status', '')
