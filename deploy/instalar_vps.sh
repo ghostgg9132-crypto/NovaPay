@@ -53,6 +53,14 @@ FLOW_SECRET_KEY=
 MERCADOPAGO_ACCESS_TOKEN=
 MERCADOPAGO_WEBHOOK_SECRET=
 
+# Binance Pay (cuenta de comercio de la empresa)
+BINANCE_PAY_API_KEY=
+BINANCE_PAY_SECRET=
+
+# USDT TRC-20: solo la dirección PÚBLICA de la billetera de la empresa (nunca la llave privada)
+USDT_TRON_DIRECCION=
+TRONGRID_API_KEY=
+
 # Correo SMTP (obligatorio para el registro de comercios con código de verificación)
 NOVAPAY_EMAIL_HOST=
 NOVAPAY_EMAIL_PORT=587

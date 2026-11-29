@@ -52,7 +52,11 @@ def monto_en_clp(enlace):
     """Devuelve (monto_clp_entero, tasa). Los proveedores chilenos cobran en CLP."""
     if enlace.moneda == EnlacePago.Monedas.CLP:
         return Decimal(math.ceil(enlace.monto)), None
+    tasa = _dolar()
+    return Decimal(math.ceil(enlace.monto * tasa)), tasa
 
+
+def _dolar():
     from .views import obtener_dolar  # import tardío para evitar ciclos
 
     try:
@@ -63,8 +67,31 @@ def monto_en_clp(enlace):
     if not (Decimal('300') <= tasa <= Decimal('3000')):
         logger.error('Dólar fuera de rango: %s', tasa)
         raise ErrorPago('El tipo de cambio no está disponible en este momento. Intenta más tarde.')
+    return tasa
 
-    return Decimal(math.ceil(enlace.monto * tasa)), tasa
+
+def monto_en_usdt(enlace):
+    """Devuelve (monto_usdt con 2 decimales hacia arriba, tasa). 1 USDT ≈ 1 USD."""
+    if enlace.moneda == EnlacePago.Monedas.USD:
+        return Decimal(enlace.monto).quantize(Decimal('0.01'), rounding='ROUND_UP'), None
+    tasa = _dolar()
+    return (Decimal(enlace.monto) / tasa).quantize(Decimal('0.01'), rounding='ROUND_UP'), tasa
+
+
+def monto_a_cobrar(enlace, proveedor):
+    """Devuelve (monto, tasa, moneda) según la moneda en que cobra el proveedor."""
+    if proveedor.moneda_cobro == 'USDT':
+        monto, tasa = monto_en_usdt(enlace)
+        minimo = Decimal(str(getattr(settings, 'NOVAPAY_MONTO_MINIMO_USDT', 1)))
+        if monto < minimo:
+            raise ErrorPago(f'El monto mínimo para pagar con cripto es {minimo} USDT.')
+        return monto, tasa, 'USDT'
+
+    monto, tasa = monto_en_clp(enlace)
+    minimo = Decimal(str(getattr(settings, 'NOVAPAY_MONTO_MINIMO_CLP', 50)))
+    if monto < minimo:
+        raise ErrorPago(f'El monto mínimo para pagar es ${minimo:,.0f} CLP.'.replace(',', '.'))
+    return monto, tasa, 'CLP'
 
 
 def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_notificacion):
@@ -83,17 +110,23 @@ def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_not
         if not enlace.comercio.puede_cobrar:
             raise ErrorPago('Este comercio no está habilitado para recibir pagos.')
 
-        monto_clp, tasa = monto_en_clp(enlace)
-        minimo = Decimal(str(getattr(settings, 'NOVAPAY_MONTO_MINIMO_CLP', 50)))
-        if monto_clp < minimo:
-            raise ErrorPago(f'El monto mínimo para pagar es ${minimo:,.0f} CLP.'.replace(',', '.'))
+        # USDT: si ya hay un cobro abierto para este enlace, se reutiliza (no se gastan montos únicos)
+        if proveedor.clave == 'usdt_tron':
+            abierta = enlace.transacciones.filter(
+                proveedor='usdt_tron', estado=Transaccion.Estados.PENDIENTE, requiere_revision=False,
+            ).order_by('-creado').first()
+            if abierta and timezone.now() < proveedor.vence(abierta) - timedelta(minutes=10):
+                return abierta, proveedor.iniciar(abierta, url_retorno, url_notificacion)
+
+        monto_cobro, tasa, moneda_cobro = monto_a_cobrar(enlace, proveedor)
 
         transaccion = Transaccion.objects.create(
             enlace=enlace,
             monto=enlace.monto,
             moneda=enlace.moneda,
             porcentaje_comision=enlace.porcentaje_comision,
-            monto_cobrado=monto_clp,
+            monto_cobrado=monto_cobro,
+            moneda_cobro=moneda_cobro,
             tasa_cambio=tasa,
             metodo=proveedor.metodo,
             proveedor=proveedor.clave,
@@ -101,6 +134,10 @@ def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_not
             email_pagador=email_pagador or '',
             es_prueba=bool(getattr(proveedor, 'es_prueba', True)),
         )
+
+        # La billetera propia identifica cada pago por un monto único reservado
+        if hasattr(proveedor, 'reservar_monto'):
+            proveedor.reservar_monto(transaccion)
 
     # La llamada al proveedor va fuera de la transacción de base de datos
     url_retorno = url_retorno.replace('__CODIGO__', str(transaccion.codigo))
@@ -155,6 +192,12 @@ def aplicar_resultado(transaccion_id, resultado, origen):
             return transaccion
 
         if transaccion.estado == Transaccion.Estados.APROBADA:
+            if resultado.estado == 'reembolsada' and transaccion.reembolso_en_proceso:
+                # Es el reembolso que pedimos nosotros: se confirma normalmente
+                db_transaction.on_commit(
+                    lambda: confirmar_reembolso(transaccion.pk, resultado.detalle or 'Reembolso confirmado por el proveedor.')
+                )
+                return transaccion
             if resultado.estado == 'reembolsada':
                 # Reembolso o contracargo hecho fuera de NovaPay: deja de ser liquidable
                 transaccion.estado = Transaccion.Estados.REEMBOLSADA
@@ -171,6 +214,13 @@ def aplicar_resultado(transaccion_id, resultado, origen):
             logger.warning('Pago tardío aprobado en %s (estaba %s)', transaccion.codigo, transaccion.estado)
 
         if resultado.estado == 'pendiente':
+            return transaccion
+
+        if resultado.estado == 'aprobada' and resultado.referencia and Transaccion.objects.filter(
+            proveedor=transaccion.proveedor, referencia_proveedor=resultado.referencia[:150]
+        ).exclude(pk=transaccion.pk).exists():
+            # Ese pago ya se usó para otro cobro: nunca se cuenta dos veces
+            logger.error('Referencia %s ya usada; no se aprueba %s', resultado.referencia, transaccion.codigo)
             return transaccion
 
         if resultado.estado == 'aprobada':
@@ -334,13 +384,21 @@ def confirmar_reembolso(transaccion_id, detalle=''):
 def conciliar_pendientes(minutos=15):
     """Consulta al proveedor los pagos que quedaron pendientes (el pagador cerró la ventana, etc.)."""
     limite = timezone.now() - timedelta(minutes=minutos)
-    revisadas = 0
-
     pendientes = Transaccion.objects.filter(
         estado=Transaccion.Estados.PENDIENTE,
         creado__lte=limite,
         requiere_revision=False,
-    ).exclude(proveedor='simulador')
+    ).exclude(proveedor__in=['simulador', 'usdt_tron'])
+
+    # USDT: se revisa desde el primer minuto, y como alguien puede pagar después
+    # de que venció el plazo, también los anulados de los últimos 2 días
+    tardios = Transaccion.objects.filter(
+        estado__in=[Transaccion.Estados.PENDIENTE, Transaccion.Estados.ANULADA],
+        proveedor='usdt_tron',
+        requiere_revision=False,
+        creado__gte=timezone.now() - timedelta(days=3),
+    )
+    revisadas = 0
 
     for transaccion in pendientes:
         proveedor = proveedores.obtener_cualquiera(transaccion.proveedor)
@@ -363,7 +421,53 @@ def conciliar_pendientes(minutos=15):
         aplicar_resultado(transaccion.pk, resultado, 'conciliacion')
         revisadas += 1
 
+    revisadas += conciliar_usdt(list(tardios))
     return revisadas
+
+
+def conciliar_usdt(transacciones):
+    """Una sola lectura de la billetera para todos los cobros USDT abiertos."""
+    usdt = proveedores.obtener_cualquiera('usdt_tron')
+    transacciones = [t for t in transacciones if usdt.en_ventana(t)]
+    if not transacciones or not usdt.disponible():
+        return 0
+
+    desde = min(usdt.ventana(t)[0] for t in transacciones)
+    try:
+        transferencias = usdt.transferencias(desde)
+    except ErrorProveedor:
+        return 0
+
+    usadas = set()
+    for transaccion in transacciones:
+        resultado = usdt.consultar(transaccion, transferencias=transferencias)
+        if resultado.estado == 'aprobada':
+            usadas.add(resultado.referencia)
+        elif transaccion.estado == Transaccion.Estados.ANULADA or resultado.estado == 'pendiente':
+            continue
+        aplicar_resultado(transaccion.pk, resultado, 'conciliacion')
+
+    _avisar_transferencias_sin_cobro(transferencias, usadas)
+    return len(transacciones)
+
+
+def _avisar_transferencias_sin_cobro(transferencias, usadas):
+    """Deja registrada cada transferencia recibida que no calzó con ningún cobro (para revisión manual)."""
+    limite = int((timezone.now() - timedelta(minutes=15)).timestamp() * 1000)
+    ya_asignadas = set(
+        Transaccion.objects.filter(proveedor='usdt_tron').exclude(referencia_proveedor='')
+        .values_list('referencia_proveedor', flat=True)
+    )
+    for t in transferencias:
+        if t['txid'] in usadas or t['txid'] in ya_asignadas or t['timestamp'] > limite:
+            continue
+        if EventoPago.objects.filter(tipo='usdt_sin_cobro', datos__txid=t['txid']).exists():
+            continue
+        registrar_evento('usdt_sin_cobro', proveedor='usdt_tron', datos={
+            'txid': t['txid'], 'monto': str(t['monto']), 'desde': t['desde'],
+            'aviso': 'Llegó USDT que no corresponde a ningún cobro: revisar a mano.',
+        })
+        logger.warning('USDT sin cobro asociado: %s (%s USDT)', t['txid'], t['monto'])
 
 
 def expirar_enlaces():

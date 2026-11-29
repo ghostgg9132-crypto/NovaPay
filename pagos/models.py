@@ -171,13 +171,19 @@ class Transaccion(models.Model):
         decimal_places=2
     )
 
-    # Lo que efectivamente se le cobra al pagador (los proveedores cobran en CLP)
+    # Lo que efectivamente se le cobra al pagador, en la moneda del proveedor
     monto_cobrado = models.DecimalField(
-        max_digits=14,
-        decimal_places=0,
+        max_digits=20,
+        decimal_places=6,
         null=True,
         blank=True,
-        verbose_name='Monto cobrado (CLP)'
+        verbose_name='Monto cobrado'
+    )
+
+    moneda_cobro = models.CharField(
+        max_length=5,
+        default='CLP',
+        verbose_name='Moneda cobrada'
     )
 
     tasa_cambio = models.DecimalField(
@@ -255,6 +261,14 @@ class Transaccion(models.Model):
     class Meta:
         verbose_name = 'Transacción'
         verbose_name_plural = 'Transacciones'
+        constraints = [
+            # Un mismo pago del proveedor (txid, payment id, etc.) nunca puede aprobar dos cobros
+            models.UniqueConstraint(
+                fields=['proveedor', 'referencia_proveedor'],
+                condition=~models.Q(referencia_proveedor=''),
+                name='referencia_unica_por_proveedor',
+            ),
+        ]
 
     def save(self, *args, **kwargs):
         # Al crearla, hereda moneda, monto y comisión del enlace si no se indicaron
@@ -289,6 +303,15 @@ class Transaccion(models.Model):
                 self.enlace.estado = EnlacePago.Estados.PAGADO
 
     @property
+    def monto_cobrado_texto(self):
+        if self.monto_cobrado is None:
+            return ''
+        if self.moneda_cobro == 'CLP':
+            return f'${int(self.monto_cobrado):,} CLP'.replace(',', '.')
+        texto = format(self.monto_cobrado.normalize(), 'f')
+        return f'{texto} {self.moneda_cobro}'
+
+    @property
     def es_final(self):
         return self.estado in self.ESTADOS_FINALES
 
@@ -301,6 +324,27 @@ class Transaccion(models.Model):
 
     def __str__(self):
         return f'Transacción {self.codigo} - {self.get_estado_display()}'
+
+
+class ReservaMontoUsdt(models.Model):
+    """Monto USDT único reservado para un cobro a la billetera propia."""
+
+    monto = models.DecimalField(max_digits=20, decimal_places=6, unique=True)
+
+    transaccion = models.OneToOneField(
+        Transaccion,
+        on_delete=models.CASCADE,
+        related_name='reserva_usdt'
+    )
+
+    expira = models.DateTimeField(db_index=True)
+
+    class Meta:
+        verbose_name = 'Reserva de monto USDT'
+        verbose_name_plural = 'Reservas de montos USDT'
+
+    def __str__(self):
+        return f'{self.monto} USDT'
 
 
 class EventoPago(models.Model):

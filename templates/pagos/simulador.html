@@ -6,7 +6,7 @@
 <section class="payment-container narrow">
     <p class="aviso-prueba">Simulador de desarrollo: no se mueve dinero.</p>
     <h1>{{ transaccion.enlace.descripcion }}</h1>
-    <div class="payment-amount"><h1>${{ transaccion.monto_cobrado|floatformat:"0g" }} CLP</h1></div>
+    <div class="payment-amount"><h1>{{ transaccion.monto_cobrado_texto }}</h1></div>
     <form method="POST" style="display:flex;gap:10px;flex-wrap:wrap">
         {% csrf_token %}
         <button type="submit" name="decision" value="aprobar" class="btn exito">Aprobar pago</button>

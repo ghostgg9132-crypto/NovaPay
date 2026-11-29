@@ -7,6 +7,9 @@
     {% if transaccion.estado == 'aprobada' %}
         <h1>¡Pago aprobado!</h1>
         <p>Tu pago a {{ transaccion.enlace.comercio.nombre_comercio|default:"el comercio" }} se realizó con éxito.</p>
+    {% elif transaccion.estado == 'pendiente' and transaccion.proveedor == 'usdt_tron' %}
+        <h1>Esperando tu transferencia</h1>
+        <a class="btn" href="{% url 'pago_usdt' transaccion.codigo %}">Ver datos para pagar</a>
     {% elif transaccion.estado == 'pendiente' %}
         <h1>Pago en proceso</h1>
         <p>Estamos esperando la confirmación del medio de pago. Puedes recargar esta página en unos minutos.</p>
@@ -25,7 +28,7 @@
         <dt>Estado</dt><dd><span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span></dd>
         <dt>Concepto</dt><dd>{{ transaccion.enlace.descripcion }}</dd>
         <dt>Monto</dt><dd>{{ transaccion.monto }} {{ transaccion.moneda }}</dd>
-        {% if transaccion.monto_cobrado %}<dt>Cobrado</dt><dd>${{ transaccion.monto_cobrado|floatformat:"0g" }} CLP</dd>{% endif %}
+        {% if transaccion.monto_cobrado %}<dt>Cobrado</dt><dd>{{ transaccion.monto_cobrado_texto }}</dd>{% endif %}
         <dt>Orden de compra</dt><dd>{{ transaccion.orden_compra }}</dd>
         {% if transaccion.codigo_autorizacion %}<dt>Código de autorización</dt><dd>{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
         {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd>**** {{ transaccion.ultimos_digitos }}</dd>{% endif %}

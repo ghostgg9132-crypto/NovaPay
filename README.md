@@ -96,6 +96,27 @@ cd /opt/novapay && sudo -u novapay git pull && bash deploy/actualizar.sh
 Sin correo SMTP configurado los avisos por correo no se envían (quedan en
 el registro del servidor), pero el registro y la aprobación funcionan igual.
 
+## Cobros en criptomonedas
+
+**Binance Pay.** El cliente paga desde su app de Binance (USDT u otras
+cripto) y el dinero queda en la cuenta de comercio Binance de la empresa.
+Credenciales: merchant.binance.com → API Key y Secret Key →
+`BINANCE_PAY_API_KEY` y `BINANCE_PAY_SECRET`. Aviso de pagos (webhook):
+`https://novatiendabbl.tech/pagos/webhook/binance/` (NovaPay lo envía en
+cada orden).
+
+**USDT a billetera propia (red TRON, TRC-20).** El dinero llega directo a
+la billetera de la empresa. NovaPay solo conoce la **dirección pública**
+(`USDT_TRON_DIRECCION`): no guarda llaves privadas y no puede mover fondos.
+Cada cobro tiene un monto único (ej. 20.004217 USDT) y NovaPay detecta la
+transferencia confirmada en la blockchain (página de pago que se
+actualiza sola + revisión automática cada 5 minutos). El plazo es de 60
+minutos; un pago que llegue tarde se acredita igual durante 2 días.
+Los reembolsos se hacen a mano desde la billetera y se confirman en
+/admin → Transacciones → "Confirmar reembolso".
+
+Los cobros en CLP se convierten a USDT con el dólar del día (1 USDT ≈ 1 USD).
+
 ## Pasar a cobrar dinero real
 
 1. Contrata el producto con cada proveedor y obtén sus credenciales de producción:

@@ -34,6 +34,7 @@
                             <span>
                                 <strong>{{ proveedor.nombre }}</strong>
                                 <small>{{ proveedor.descripcion }}</small>
+                                {% if proveedor.moneda_cobro == 'USDT' %}<small>Se cobra en USDT al dólar del día.</small>{% endif %}
                                 {% if proveedor.es_prueba %}<small class="aviso-prueba">Ambiente de pruebas: no se cobra dinero real.</small>{% endif %}
                             </span>
                         </label>

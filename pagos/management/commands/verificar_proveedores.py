@@ -15,7 +15,7 @@ from pagos.proveedores.mercadopago import API as MP_API
 
 
 class Command(BaseCommand):
-    help = 'Verifica la conexión y las credenciales de Webpay, Flow y Mercado Pago.'
+    help = 'Verifica la conexión y las credenciales de Webpay, Flow, Mercado Pago, Binance Pay y USDT.'
 
     def handle(self, *args, **opciones):
         todo_bien = True
@@ -28,7 +28,10 @@ class Command(BaseCommand):
 
             ambiente = 'PRUEBAS' if getattr(proveedor, 'es_prueba', True) else 'PRODUCCIÓN'
             try:
-                detalle = getattr(self, f'_probar_{proveedor.clave}')(proveedor)
+                if hasattr(proveedor, 'verificar_credenciales'):
+                    detalle = proveedor.verificar_credenciales()
+                else:
+                    detalle = getattr(self, f'_probar_{proveedor.clave}')(proveedor)
                 self.stdout.write(self.style.SUCCESS(f'OK {proveedor.nombre} [{ambiente}]: {detalle}'))
             except ErrorProveedor as exc:
                 todo_bien = False

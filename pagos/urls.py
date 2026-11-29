@@ -21,11 +21,14 @@ urlpatterns = [
     path('retorno/webpay/', views.retorno_webpay, name='retorno_webpay'),
     path('retorno/flow/<uuid:codigo>/', views.retorno_flow, name='retorno_flow'),
     path('retorno/mercadopago/<uuid:codigo>/', views.retorno_mercadopago, name='retorno_mercadopago'),
+    path('retorno/binance/<uuid:codigo>/', views.retorno_binance, name='retorno_binance'),
+    path('usdt/<uuid:codigo>/', views.pago_usdt, name='pago_usdt'),
 
     # Avisos servidor a servidor
     path('webhook/flow/', views.webhook_flow, name='webhook_flow'),
     path('webhook/flow/reembolso/', views.webhook_flow_reembolso, name='webhook_flow_reembolso'),
     path('webhook/mercadopago/', views.webhook_mercadopago, name='webhook_mercadopago'),
+    path('webhook/binance/', views.webhook_binance, name='webhook_binance'),
 
     # Solo desarrollo
     path('simulador/<uuid:codigo>/', views.simulador_pago, name='simulador_pago'),

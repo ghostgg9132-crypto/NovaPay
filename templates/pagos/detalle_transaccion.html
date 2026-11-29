@@ -14,13 +14,13 @@
         <dt>Estado</dt><dd><span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span></dd>
         <dt>Cobro</dt><dd>{{ transaccion.enlace.descripcion }}</dd>
         <dt>Monto</dt><dd>{{ transaccion.monto }} {{ transaccion.moneda }}</dd>
-        {% if transaccion.monto_cobrado %}<dt>Cobrado al cliente</dt><dd>${{ transaccion.monto_cobrado|floatformat:"0g" }} CLP{% if transaccion.tasa_cambio %} (dólar ${{ transaccion.tasa_cambio }}){% endif %}</dd>{% endif %}
+        {% if transaccion.monto_cobrado %}<dt>Cobrado al cliente</dt><dd>{{ transaccion.monto_cobrado_texto }}{% if transaccion.tasa_cambio %} (dólar ${{ transaccion.tasa_cambio }}){% endif %}</dd>{% endif %}
         <dt>Comisión NovaPay</dt><dd>{{ transaccion.comision }} {{ transaccion.moneda }} ({{ transaccion.porcentaje_comision|floatformat:"-2" }}%)</dd>
         <dt>Para tu comercio</dt><dd>{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</dd>
         <dt>Medio de pago</dt><dd>{{ transaccion.proveedor|default:"—" }}{% if transaccion.tipo_pago %} · {{ transaccion.tipo_pago }}{% endif %}</dd>
         {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd>**** {{ transaccion.ultimos_digitos }}</dd>{% endif %}
         {% if transaccion.codigo_autorizacion %}<dt>Autorización</dt><dd>{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
-        {% if transaccion.referencia_proveedor %}<dt>Referencia del proveedor</dt><dd>{{ transaccion.referencia_proveedor }}</dd>{% endif %}
+        {% if transaccion.referencia_proveedor %}<dt>Referencia del proveedor</dt><dd>{% if transaccion.proveedor == 'usdt_tron' %}<a href="https://tronscan.org/#/transaction/{{ transaccion.referencia_proveedor }}" target="_blank" rel="noopener" style="color:var(--primary-light)">{{ transaccion.referencia_proveedor }}</a>{% else %}{{ transaccion.referencia_proveedor }}{% endif %}</dd>{% endif %}
         {% if transaccion.email_pagador %}<dt>Correo del cliente</dt><dd>{{ transaccion.email_pagador }}</dd>{% endif %}
         <dt>Creada</dt><dd>{{ transaccion.creado|date:"d/m/Y H:i" }}</dd>
         {% if transaccion.autorizado %}<dt>Autorizada</dt><dd>{{ transaccion.autorizado|date:"d/m/Y H:i" }}</dd>{% endif %}

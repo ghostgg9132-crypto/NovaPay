@@ -1,12 +1,14 @@
 from .base import ErrorProveedor, InicioPago, ResultadoPago, ResultadoReembolso
+from .binance import BinancePay
 from .flow import Flow
 from .mercadopago import MercadoPago
 from .simulador import Simulador
+from .usdt_tron import UsdtTron
 from .webpay import WebpayPlus
 
 _PROVEEDORES = {
     proveedor.clave: proveedor
-    for proveedor in (WebpayPlus(), Flow(), MercadoPago(), Simulador())
+    for proveedor in (MercadoPago(), WebpayPlus(), Flow(), BinancePay(), UsdtTron(), Simulador())
 }
 
 

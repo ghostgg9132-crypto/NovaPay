@@ -277,6 +277,19 @@ FLOW_SECRET_KEY = _env('FLOW_SECRET_KEY')
 MERCADOPAGO_ACCESS_TOKEN = _env('MERCADOPAGO_ACCESS_TOKEN')
 MERCADOPAGO_WEBHOOK_SECRET = _env('MERCADOPAGO_WEBHOOK_SECRET')
 
+# Binance Pay (cuenta de comercio de la empresa: merchant.binance.com)
+BINANCE_PAY_API_KEY = _env('BINANCE_PAY_API_KEY')
+BINANCE_PAY_SECRET = _env('BINANCE_PAY_SECRET')
+
+# USDT en red TRON (TRC-20) directo a la billetera de la empresa.
+# Solo la DIRECCIÓN PÚBLICA (empieza con T). Nunca pongas aquí llaves privadas ni frases semilla.
+USDT_TRON_DIRECCION = _env('USDT_TRON_DIRECCION')
+USDT_TRON_RED = _env('USDT_TRON_RED', 'mainnet')              # mainnet | nile | shasta
+USDT_TRON_CONTRATO = _env('USDT_TRON_CONTRATO')               # vacío = USDT oficial en mainnet
+TRONGRID_API_KEY = _env('TRONGRID_API_KEY')                   # gratis en trongrid.io (recomendado)
+USDT_MINUTOS_PARA_PAGAR = int(_env('USDT_MINUTOS_PARA_PAGAR', '60'))
+NOVAPAY_MONTO_MINIMO_USDT = _env('NOVAPAY_MONTO_MINIMO_USDT', '1')
+
 if WEBPAY_AMBIENTE == 'produccion' and not (WEBPAY_CODIGO_COMERCIO and WEBPAY_API_KEY):
     raise RuntimeError('Webpay en producción necesita WEBPAY_CODIGO_COMERCIO y WEBPAY_API_KEY.')
 

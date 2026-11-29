@@ -55,6 +55,7 @@ class ResultadoReembolso:
 
 class Proveedor:
     es_prueba = True
+    moneda_cobro = 'CLP'              # en qué moneda cobra este proveedor
     clave = ''
     nombre = ''
     descripcion = ''
@@ -74,12 +75,16 @@ class Proveedor:
         raise NotImplementedError
 
 
-def solicitar(metodo, url, headers=None, json_body=None, form=None, timeout=25):
+def solicitar(metodo, url, headers=None, json_body=None, form=None, timeout=25, cuerpo_crudo=None):
     """Hace una petición HTTP y devuelve (status, datos_json)."""
     headers = dict(headers or {})
     cuerpo = None
 
-    if json_body is not None:
+    if cuerpo_crudo is not None:
+        # Cuerpo ya serializado (necesario cuando la firma depende del texto exacto)
+        cuerpo = cuerpo_crudo.encode('utf-8') if isinstance(cuerpo_crudo, str) else cuerpo_crudo
+        headers.setdefault('Content-Type', 'application/json')
+    elif json_body is not None:
         cuerpo = json.dumps(json_body).encode('utf-8')
         headers.setdefault('Content-Type', 'application/json')
     elif form is not None:

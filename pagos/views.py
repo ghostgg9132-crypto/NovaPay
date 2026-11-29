@@ -9,7 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.http import Http404, HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
@@ -333,6 +333,10 @@ def detalle_pago(request, codigo):
 @require_POST
 def iniciar_pago(request, codigo):
     enlace = get_object_or_404(EnlacePago, codigo=codigo)
+
+    if _limite_superado(request, 'iniciar_pago', 15, 600):
+        messages.error(request, 'Demasiados intentos de pago seguidos. Espera unos minutos e intenta de nuevo.')
+        return redirect('detalle_pago', codigo=codigo)
     clave = request.POST.get('proveedor', '')
     email = request.POST.get('email', '').strip()
 
@@ -348,6 +352,8 @@ def iniciar_pago(request, codigo):
 
     if clave == 'webpay':
         url_retorno = _url_absoluta(request, reverse('retorno_webpay'))
+    elif clave == 'binance':
+        url_retorno = _url_absoluta(request, '/pagos/retorno/binance/__CODIGO__/')
     elif clave == 'flow':
         url_retorno = _url_absoluta(request, '/pagos/retorno/flow/__CODIGO__/')
     elif clave == 'mercadopago':
@@ -358,6 +364,7 @@ def iniciar_pago(request, codigo):
     url_notificacion = {
         'flow': _url_absoluta(request, reverse('webhook_flow')),
         'mercadopago': _url_absoluta(request, reverse('webhook_mercadopago')),
+        'binance': _url_absoluta(request, reverse('webhook_binance')),
     }.get(clave, '')
 
     try:
@@ -563,6 +570,131 @@ def webhook_mercadopago(request):
         servicios.aplicar_resultado(transaccion.pk, resultado, 'webhook')
 
     return HttpResponse(status=200)
+
+
+# ---------------------------------------------------------------------------
+# Binance Pay
+# ---------------------------------------------------------------------------
+
+@require_http_methods(['GET'])
+def retorno_binance(request, codigo):
+    transaccion = get_object_or_404(Transaccion, codigo=codigo, proveedor='binance')
+    if not transaccion.es_final:
+        binance = proveedores.obtener_cualquiera('binance')
+        transaccion = _procesar(request, transaccion, lambda: binance.consultar(transaccion), 'retorno')
+    return redirect('comprobante', codigo=transaccion.codigo)
+
+
+@csrf_exempt
+@require_POST
+def webhook_binance(request):
+    """Binance avisa un cambio; igual se consulta la orden directamente a Binance."""
+    respuesta_ok = JsonResponse({'returnCode': 'SUCCESS', 'returnMessage': None})
+    try:
+        cuerpo = json.loads(request.body or b'{}')
+        datos = cuerpo.get('data') or {}
+        if isinstance(datos, str):
+            datos = json.loads(datos)
+    except ValueError:
+        return respuesta_ok
+
+    orden = str(datos.get('merchantTradeNo') or '')
+    servicios.registrar_evento('webhook', proveedor='binance', datos={
+        'bizType': cuerpo.get('bizType'), 'bizStatus': cuerpo.get('bizStatus'), 'orden': orden,
+    })
+
+    transaccion = Transaccion.objects.filter(orden_compra=orden, proveedor='binance').first()
+    if transaccion is None:
+        return respuesta_ok
+
+    binance = proveedores.obtener_cualquiera('binance')
+    try:
+        resultado = binance.consultar(transaccion)
+    except ErrorProveedor:
+        return JsonResponse({'returnCode': 'FAIL', 'returnMessage': 'reintentar'}, status=503)
+
+    servicios.aplicar_resultado(transaccion.pk, resultado, 'webhook')
+    return respuesta_ok
+
+
+# ---------------------------------------------------------------------------
+# USDT a billetera propia (TRON)
+# ---------------------------------------------------------------------------
+
+def _revisar_usdt(transaccion):
+    """Consulta la blockchain como máximo cada 15 segundos por cobro (la billetera se lee una vez cada 10 s)."""
+    usdt = proveedores.obtener_cualquiera('usdt_tron')
+    if (
+        transaccion.estado not in (Transaccion.Estados.PENDIENTE, Transaccion.Estados.ANULADA)
+        or transaccion.requiere_revision
+        or not usdt.en_ventana(transaccion)
+    ):
+        return transaccion
+    if not cache.add(f'novapay:usdt:{transaccion.pk}', 1, 15):
+        return transaccion
+
+    try:
+        resultado = usdt.consultar(transaccion)
+    except ErrorProveedor:
+        return transaccion
+    if resultado.estado == 'pendiente':
+        return transaccion
+    if transaccion.estado == Transaccion.Estados.ANULADA and resultado.estado != 'aprobada':
+        return transaccion
+    return servicios.aplicar_resultado(transaccion.pk, resultado, 'blockchain')
+
+
+def _ip(request):
+    # Detrás de nginx la IP real viene en X-Real-IP (gunicorn solo escucha en localhost)
+    return request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR', '')
+
+
+def _limite_superado(request, grupo, maximo, segundos):
+    clave = f'novapay:limite:{grupo}:{_ip(request)}'
+    if cache.add(clave, 1, segundos):
+        return False
+    try:
+        return cache.incr(clave) > maximo
+    except ValueError:
+        return False
+
+
+@require_http_methods(['GET', 'POST'])
+def pago_usdt(request, codigo):
+    transaccion = get_object_or_404(
+        Transaccion.objects.select_related('enlace__comercio'), codigo=codigo, proveedor='usdt_tron'
+    )
+    usdt = proveedores.obtener_cualquiera('usdt_tron')
+
+    if request.method == 'POST' and _limite_superado(request, 'usdt_verificar', 20, 300):
+        messages.warning(request, 'Demasiadas verificaciones seguidas. Espera un momento; la página se actualiza sola.')
+        return redirect('pago_usdt', codigo=transaccion.codigo)
+
+    transaccion = _revisar_usdt(transaccion)
+    if transaccion.estado == Transaccion.Estados.APROBADA:
+        return redirect('comprobante', codigo=transaccion.codigo)
+
+    if request.method == 'POST':
+        messages.info(request, 'Todavía no vemos tu transferencia confirmada. Puede tardar 1 a 3 minutos.')
+        return redirect('pago_usdt', codigo=transaccion.codigo)
+
+    vence = usdt.vence(transaccion)
+    vencido = transaccion.estado == Transaccion.Estados.ANULADA or timezone.now() > vence
+    monto = format(transaccion.monto_cobrado.normalize(), 'f')
+
+    import segno
+    qr = segno.make(usdt.direccion, error='m').svg_inline(scale=5, dark='#101827', light='#ffffff')
+
+    return render(request, 'pagos/pago_usdt.html', {
+        'transaccion': transaccion,
+        'direccion': usdt.direccion,
+        'monto': monto,
+        'vence': vence,
+        'vencido': vencido,
+        'red_prueba': usdt.es_prueba,
+        'red': usdt.red,
+        'qr': qr,
+    })
 
 
 # ---------------------------------------------------------------------------
