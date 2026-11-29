@@ -246,6 +246,7 @@ class MercadoPagoTests(BasePasarela):
         self.assertEqual(cuerpo['notification_url'],
                          'https://novapay.test/pagos/webhook/mercadopago/?source_news=webhooks')
         self.assertTrue(cuerpo['expires'])
+        self.assertNotIn('payer', cuerpo)  # credenciales de prueba: no se mezclan cuentas
 
     def test_webhook_firmado(self):
         _, _, t = self.crear()
@@ -520,12 +521,40 @@ class MercadoPagoCuentaPruebaTests(BasePasarela):
         with mock.patch('pagos.proveedores.mercadopago.solicitar', return_value=(200, cuenta)):
             self.assertIsNotNone(proveedores.obtener('mercadopago'))
 
-    def test_no_envia_correo_del_pagador(self):
+    def test_cuenta_real_envia_datos_del_pagador_y_device_id(self):
+        cuenta = {'id': 2, 'nickname': 'NOVATIENDA', 'site_id': 'MLC', 'tags': ['normal']}
+        pref = {'id': 'P', 'init_point': 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=P'}
+        with mock.patch('pagos.proveedores.mercadopago.solicitar',
+                        side_effect=[(200, cuenta), (200, pref)]) as api:
+            self.client.post(reverse('iniciar_pago', args=[self.enlace.codigo]), {
+                'proveedor': 'mercadopago', 'email': 'cliente@gmail.com',
+                'nombre': '  Ana  María Pérez ', 'device_id': 'armor.abc123',
+            })
+        cuerpo = api.call_args.kwargs['json_body']
+        headers = api.call_args.args[2]
+        self.assertEqual(cuerpo['payer'], {'email': 'cliente@gmail.com', 'name': 'Ana', 'surname': 'María Pérez'})
+        self.assertEqual(cuerpo['items'][0]['category_id'], 'others')
+        self.assertEqual(headers['X-meli-session-id'], 'armor.abc123')
+
+    def test_device_id_invalido_se_ignora(self):
         cuenta = {'id': 2, 'nickname': 'NOVATIENDA', 'site_id': 'MLC', 'tags': ['normal']}
         pref = {'id': 'P', 'init_point': 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=P'}
         with mock.patch('pagos.proveedores.mercadopago.solicitar',
                         side_effect=[(200, cuenta), (200, pref)]) as api:
             self.client.post(reverse('iniciar_pago', args=[self.enlace.codigo]),
-                             {'proveedor': 'mercadopago', 'email': 'cliente@gmail.com'})
-        cuerpo = api.call_args.kwargs['json_body']
-        self.assertNotIn('payer', cuerpo)
+                             {'proveedor': 'mercadopago', 'device_id': '<script>'})
+        self.assertNotIn('X-meli-session-id', api.call_args.args[2])
+
+    def test_pagina_de_pago_incluye_script_de_seguridad(self):
+        cuenta = {'id': 2, 'nickname': 'NOVATIENDA', 'site_id': 'MLC', 'tags': ['normal']}
+        with mock.patch('pagos.proveedores.mercadopago.solicitar', return_value=(200, cuenta)):
+            r = self.client.get(reverse('detalle_pago', args=[self.enlace.codigo]))
+        self.assertContains(r, 'mercadopago.com/v2/security.js')
+
+    def test_comprobante_explica_rechazo_por_seguridad(self):
+        t = Transaccion.objects.create(
+            enlace=self.enlace, monto=Decimal('15000'), monto_cobrado=15000, proveedor='mercadopago',
+            orden_compra='NPRECHAZO1', estado=Transaccion.Estados.RECHAZADA,
+            detalle_estado='Mercado Pago: rejected (cc_rejected_high_risk)')
+        r = self.client.get(reverse('comprobante', args=[t.codigo]))
+        self.assertContains(r, 'sistema de seguridad')

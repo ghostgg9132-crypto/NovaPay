@@ -19,6 +19,7 @@
     {% else %}
         <h1>El pago no se realizó</h1>
         <p>No se hizo ningún cargo. Puedes intentarlo nuevamente.</p>
+        {% if transaccion.motivo_rechazo %}<p class="form-message warning">{{ transaccion.motivo_rechazo }}</p>{% endif %}
         {% if transaccion.enlace.disponible_para_pago %}
             <a class="btn" href="{% url 'detalle_pago' transaccion.enlace.codigo %}">Intentar de nuevo</a>
         {% endif %}

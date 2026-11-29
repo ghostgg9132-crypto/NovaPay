@@ -94,8 +94,13 @@ def monto_a_cobrar(enlace, proveedor):
     return monto, tasa, 'CLP'
 
 
-def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_notificacion):
-    """Crea el intento de pago y lo registra en el proveedor."""
+def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_notificacion,
+                 nombre_pagador='', device_id=''):
+    """Crea el intento de pago y lo registra en el proveedor.
+
+    `nombre_pagador` y `device_id` no se guardan: solo se envían al proveedor
+    (Mercado Pago los usa en su antifraude para aprobar más pagos legítimos).
+    """
     proveedor = proveedores.obtener(clave_proveedor)
     if proveedor is None:
         raise ErrorPago('El medio de pago seleccionado no está disponible.')
@@ -141,6 +146,8 @@ def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_not
 
     # La llamada al proveedor va fuera de la transacción de base de datos
     url_retorno = url_retorno.replace('__CODIGO__', str(transaccion.codigo))
+    transaccion.nombre_pagador = nombre_pagador or ''
+    transaccion.device_id = device_id or ''
     try:
         inicio = proveedor.iniciar(transaccion, url_retorno, url_notificacion)
     except ErrorProveedor as exc:

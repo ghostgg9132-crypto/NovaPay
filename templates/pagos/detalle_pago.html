@@ -21,6 +21,11 @@
                 {% csrf_token %}
 
                 <div class="form-group">
+                    <label for="nombre">Tu nombre y apellido</label>
+                    <input type="text" id="nombre" name="nombre" maxlength="120" autocomplete="name" placeholder="Nombre Apellido">
+                </div>
+
+                <div class="form-group">
                     <label for="email">Tu correo electrónico</label>
                     <input type="email" id="email" name="email" placeholder="nombre@correo.cl" autocomplete="email">
                     <span class="ayuda">Te enviaremos el comprobante. Obligatorio para pagar con Flow.</span>
@@ -41,8 +46,20 @@
                     {% endfor %}
                 </div>
 
+                <input type="hidden" id="deviceId" name="device_id">
                 <button type="submit" style="width:100%;margin-top:18px">Pagar</button>
             </form>
+            {% if usa_mercadopago %}
+                {# Device ID de Mercado Pago: mejora la aprobación de pagos legítimos #}
+                <script src="https://www.mercadopago.com/v2/security.js" view="checkout" output="deviceId"></script>
+                <script>
+                    document.getElementById('deviceId').form.addEventListener('submit', function () {
+                        var campo = document.getElementById('deviceId');
+                        var valor = window.deviceId || window.MP_DEVICE_SESSION_ID;
+                        if (campo && !campo.value && typeof valor === 'string') { campo.value = valor; }
+                    });
+                </script>
+            {% endif %}
         {% elif not comercio_habilitado %}
             <p class="panel-notice">Este comercio no está habilitado para recibir pagos en este momento.</p>
         {% else %}

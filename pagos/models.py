@@ -302,6 +302,32 @@ class Transaccion(models.Model):
                 )
                 self.enlace.estado = EnlacePago.Estados.PAGADO
 
+    MOTIVOS_RECHAZO = {
+        'cc_rejected_high_risk': 'Mercado Pago rechazó el pago por su sistema de seguridad. Prueba con otra tarjeta, con tu saldo de Mercado Pago o con otro medio de pago.',
+        'cc_rejected_blacklist': 'Mercado Pago no pudo procesar este pago por seguridad. Usa otro medio de pago.',
+        'cc_rejected_other_reason': 'El banco emisor rechazó el pago. Usa otra tarjeta o comunícate con tu banco.',
+        'cc_rejected_insufficient_amount': 'La tarjeta no tiene saldo o cupo suficiente.',
+        'cc_rejected_call_for_authorize': 'Debes autorizar el pago con tu banco antes de reintentar.',
+        'cc_rejected_card_disabled': 'La tarjeta no está activa. Actívala con tu banco o usa otra.',
+        'cc_rejected_duplicated_payment': 'Ya hiciste un pago por este mismo valor. Si necesitas pagar de nuevo, usa otra tarjeta.',
+        'cc_rejected_bad_filled_card_number': 'Revisa el número de la tarjeta.',
+        'cc_rejected_bad_filled_date': 'Revisa la fecha de vencimiento de la tarjeta.',
+        'cc_rejected_bad_filled_security_code': 'Revisa el código de seguridad (CVV) de la tarjeta.',
+        'cc_rejected_bad_filled_other': 'Revisa los datos de la tarjeta.',
+        'cc_rejected_max_attempts': 'Llegaste al límite de intentos. Usa otra tarjeta u otro medio de pago.',
+        'cc_rejected_invalid_installments': 'La tarjeta no acepta esa cantidad de cuotas.',
+    }
+
+    @property
+    def motivo_rechazo(self):
+        """Explicación para el pagador según el status_detail del proveedor."""
+        if self.estado != self.Estados.RECHAZADA:
+            return ''
+        for codigo, texto in self.MOTIVOS_RECHAZO.items():
+            if codigo in (self.detalle_estado or ''):
+                return texto
+        return ''
+
     @property
     def monto_cobrado_texto(self):
         if self.monto_cobrado is None:

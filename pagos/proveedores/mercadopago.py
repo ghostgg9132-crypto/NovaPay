@@ -109,6 +109,8 @@ class MercadoPago(Proveedor):
             'items': [{
                 'id': str(transaccion.enlace.codigo),
                 'title': transaccion.enlace.descripcion[:250],
+                'description': transaccion.enlace.descripcion[:250],
+                'category_id': 'others',
                 'quantity': 1,
                 'currency_id': 'CLP',
                 'unit_price': int(transaccion.monto_cobrado),
@@ -121,8 +123,19 @@ class MercadoPago(Proveedor):
             },
             'statement_descriptor': 'NOVAPAY',
         }
-        # No se envía el correo del pagador: si pertenece a una cuenta de otro tipo (prueba/real)
-        # Mercado Pago rechaza el pago ("una de las partes es de prueba")
+        # Datos del comprador: mejoran la aprobación del antifraude de Mercado Pago.
+        # Con credenciales de prueba no se envían (MP rechaza si mezcla cuentas de prueba y reales).
+        if not self.es_prueba:
+            pagador = {}
+            if transaccion.email_pagador:
+                pagador['email'] = transaccion.email_pagador
+            nombre = (getattr(transaccion, 'nombre_pagador', '') or '').split()
+            if nombre:
+                pagador['name'] = nombre[0][:60]
+                if len(nombre) > 1:
+                    pagador['surname'] = ' '.join(nombre[1:])[:60]
+            if pagador:
+                cuerpo['payer'] = pagador
 
         # Mercado Pago solo acepta auto_return y webhooks con URLs públicas https
         if url_retorno.startswith('https://'):
@@ -136,10 +149,12 @@ class MercadoPago(Proveedor):
         cuerpo['expiration_date_from'] = ahora.isoformat(timespec='milliseconds')
         cuerpo['expiration_date_to'] = (ahora + timedelta(hours=23)).isoformat(timespec='milliseconds')
 
-        _, datos = solicitar(
-            'POST', f'{API}/checkout/preferences',
-            self._headers(idempotencia=transaccion.orden_compra), json_body=cuerpo,
-        )
+        headers = self._headers(idempotencia=transaccion.orden_compra)
+        device_id = getattr(transaccion, 'device_id', '')
+        if device_id:
+            headers['X-meli-session-id'] = device_id
+
+        _, datos = solicitar('POST', f'{API}/checkout/preferences', headers, json_body=cuerpo)
 
         url = datos.get('init_point')
         if not url or not datos.get('id'):

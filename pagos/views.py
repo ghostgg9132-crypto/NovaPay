@@ -1,3 +1,4 @@
+import re
 import json
 import logging
 import urllib.parse
@@ -348,6 +349,9 @@ def detalle_pago(request, codigo):
             'enlace': enlace,
             'comercio_habilitado': enlace.comercio.puede_cobrar,
             'proveedores': proveedores.disponibles() if enlace.comercio.puede_cobrar else [],
+            'usa_mercadopago': enlace.comercio.puede_cobrar and any(
+                p.clave == 'mercadopago' for p in proveedores.disponibles()
+            ),
             'monto_clp': monto_clp,
             'pago_aprobado': pago_aprobado,
         }
@@ -363,6 +367,10 @@ def iniciar_pago(request, codigo):
         return redirect('detalle_pago', codigo=codigo)
     clave = request.POST.get('proveedor', '')
     email = request.POST.get('email', '').strip()
+    nombre = ' '.join(request.POST.get('nombre', '').split())[:120]
+    device_id = request.POST.get('device_id', '').strip()
+    if not re.fullmatch(r'[A-Za-z0-9_\-:.]{1,200}', device_id):
+        device_id = ''
 
     if email:
         try:
@@ -393,7 +401,8 @@ def iniciar_pago(request, codigo):
 
     try:
         transaccion, inicio = servicios.iniciar_pago(
-            enlace.pk, clave, email, url_retorno, url_notificacion
+            enlace.pk, clave, email, url_retorno, url_notificacion,
+            nombre_pagador=nombre, device_id=device_id,
         )
     except servicios.ErrorPago as exc:
         messages.error(request, str(exc))
