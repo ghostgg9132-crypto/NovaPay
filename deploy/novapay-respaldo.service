@@ -4,4 +4,8 @@ Description=NovaPay: respaldo diario de la base de datos
 [Service]
 Type=oneshot
 User=postgres
-ExecStart=/bin/bash -c 'mkdir -p /var/backups/novapay && pg_dump novapay | gzip > /var/backups/novapay/novapay-$(date +%%F).sql.gz && find /var/backups/novapay -name "*.sql.gz" -mtime +14 -delete'
+# Los respaldos tienen todos los datos de pagos: solo postgres puede leerlos
+UMask=0077
+# El "+" lo ejecuta como root: /var/backups es de root y postgres no puede crear carpetas ahí
+ExecStartPre=+/usr/bin/install -d -o postgres -g postgres -m 700 /var/backups/novapay
+ExecStart=/bin/bash -c 'set -o pipefail && pg_dump novapay | gzip > /var/backups/novapay/novapay-$(date +%%F).sql.gz.tmp && mv /var/backups/novapay/novapay-$(date +%%F).sql.gz.tmp /var/backups/novapay/novapay-$(date +%%F).sql.gz && find /var/backups/novapay -name "*.sql.gz" -mtime +14 -delete'
