@@ -87,10 +87,14 @@
         </div>
 
         <button type="submit" class="button button-primary auth-button">
-          Continuar →
+          {% if sin_verificacion %}Crear mi cuenta{% else %}Continuar{% endif %} →
         </button>
 
+        {% if sin_verificacion %}
+        <p class="form-note">Tu comercio quedará en revisión hasta que un administrador lo apruebe.</p>
+        {% else %}
         <p class="form-note">Te enviaremos un código de 6 dígitos a tu correo para confirmar la cuenta.</p>
+        {% endif %}
       </form>
       {% endif %}
 

@@ -14,6 +14,7 @@ from .forms import (
 from . import verificacion
 from .models import RegistroPendiente, Usuario
 from django.conf import settings
+from django.db import transaction
 
 from pagos import proveedores
 from pagos.models import EnlacePago, Transaccion
@@ -30,6 +31,9 @@ SESION_REGISTRO = 'registro_pendiente_id'
 
 
 def registro(request):
+    if not getattr(settings, 'NOVAPAY_VERIFICAR_CORREO', False):
+        return registro_directo(request)
+
     if not verificacion.correo_configurado():
         messages.error(
             request,
@@ -58,8 +62,31 @@ def registro(request):
     return render(request, 'registro.html', {'form': form})
 
 
+def registro_directo(request):
+    """Registro sin código: la cuenta se crea al enviar el formulario y queda en revisión."""
+    if request.method == 'POST':
+        form = RegistroComercioForm(request.POST)
+
+        if form.is_valid():
+            usuario = form.save()
+            transaction.on_commit(lambda: verificacion.avisar_administradores(usuario.pk))
+            login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
+            messages.success(
+                request,
+                'Tu cuenta fue creada. Un administrador revisará tu comercio antes de que puedas cobrar.'
+            )
+            return redirect('panel')
+    else:
+        form = RegistroComercioForm()
+
+    return render(request, 'registro.html', {'form': form, 'sin_verificacion': True})
+
+
 @require_http_methods(['GET', 'POST'])
 def verificar_registro(request):
+    if not getattr(settings, 'NOVAPAY_VERIFICAR_CORREO', False):
+        return redirect('registro')
+
     pendiente_id = request.session.get(SESION_REGISTRO)
     pendiente = RegistroPendiente.objects.filter(pk=pendiente_id).first() if pendiente_id else None
 

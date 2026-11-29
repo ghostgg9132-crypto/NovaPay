@@ -250,6 +250,10 @@ NOVAPAY_COMISION_PORCENTAJE = _env('NOVAPAY_COMISION_PORCENTAJE', '20.00')
 
 NOVAPAY_MONTO_MINIMO_CLP = int(_env('NOVAPAY_MONTO_MINIMO_CLP', '50'))
 
+# Verificación del correo con código de 6 dígitos al registrarse (necesita correo SMTP).
+# Apagada por defecto: los comercios igual quedan en revisión hasta que un administrador los aprueba.
+NOVAPAY_VERIFICAR_CORREO = _env_bool('NOVAPAY_VERIFICAR_CORREO', False)
+
 # Pagos con credenciales de prueba (Webpay integración, Flow sandbox, Mercado Pago TEST-).
 # En producción quedan bloqueados: un pago de prueba nunca debe liquidarse con dinero real.
 # Para un sitio de pruebas público (staging) se puede forzar con NOVAPAY_PERMITIR_PRUEBAS=1.

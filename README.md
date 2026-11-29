@@ -83,18 +83,18 @@ cd /opt/novapay && sudo -u novapay git pull && bash deploy/actualizar.sh
 
 ## Registro de comercios
 
-1. El comercio completa el formulario de registro.
-2. NovaPay le envía un **código de 6 dígitos** por correo. La cuenta recién
-   se crea al ingresar el código (vence en 15 minutos, máximo 5 intentos,
-   se puede reenviar cada 60 segundos).
+1. El comercio completa el formulario de registro y la cuenta se crea.
+2. (Opcional, con `NOVAPAY_VERIFICAR_CORREO=1` y correo SMTP) antes de crear
+   la cuenta se envía un **código de 6 dígitos** por correo (vence en 15
+   minutos, máximo 5 intentos, reenvío cada 60 segundos).
 3. La cuenta nace **en revisión**: puede entrar al panel, pero no crear
    cobros ni recibir pagos. Los administradores reciben un correo.
 4. Un administrador lo aprueba en /admin → Usuarios → acción
    **"Aprobar comercios"**, y el comercio recibe un correo de aviso.
    Con **"Suspender comercios"** deja de poder cobrar, incluso con enlaces ya creados.
 
-En producción el registro necesita correo SMTP configurado en `.env`
-(`NOVAPAY_EMAIL_*`); sin eso queda cerrado.
+Sin correo SMTP configurado los avisos por correo no se envían (quedan en
+el registro del servidor), pero el registro y la aprobación funcionan igual.
 
 ## Pasar a cobrar dinero real
 

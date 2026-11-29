@@ -119,6 +119,23 @@ def codigo_del_correo():
     return re.search(r'\b(\d{6})\b', mail.outbox[-1].body).group(1)
 
 
+class RegistroDirectoTests(TestCase):
+
+    def test_registro_sin_verificacion_crea_comercio_en_revision(self):
+        respuesta = self.client.post(reverse('registro'), DATOS_REGISTRO)
+        self.assertRedirects(respuesta, reverse('panel'))
+        nuevo = Usuario.objects.get(email='nuevo@x.cl')
+        self.assertEqual(nuevo.rol, Usuario.Roles.COMERCIO)
+        self.assertFalse(nuevo.aprobado)
+        self.assertEqual(nuevo.rut, '11111111-1')
+        self.assertFalse(RegistroPendiente.objects.exists())
+        self.assertContains(self.client.get(reverse('panel')), 'en revisión')
+
+    def test_pantalla_de_codigo_redirige(self):
+        self.assertRedirects(self.client.get(reverse('verificar_registro')), reverse('registro'))
+
+
+@override_settings(NOVAPAY_VERIFICAR_CORREO=True)
 class VerificacionCorreoTests(TestCase):
 
     def registrar(self):
@@ -196,7 +213,8 @@ class VerificacionCorreoTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertFalse(RegistroPendiente.objects.exists())
 
-    @override_settings(DEBUG=False, EMAIL_BACKEND='django.core.mail.backends.console.EmailBackend')
+    @override_settings(DEBUG=False, EMAIL_BACKEND='django.core.mail.backends.console.EmailBackend',
+                       NOVAPAY_VERIFICAR_CORREO=True)
     def test_produccion_sin_correo_no_permite_registro(self):
         self.registrar()
         self.assertFalse(RegistroPendiente.objects.exists())

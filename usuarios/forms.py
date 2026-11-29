@@ -71,6 +71,7 @@ class RegistroComercioForm(UserCreationForm):
     def save(self, commit=True):
         usuario = super().save(commit=False)
         usuario.rol = Usuario.Roles.COMERCIO
+        usuario.aprobado = False
 
         if commit:
             usuario.save()
