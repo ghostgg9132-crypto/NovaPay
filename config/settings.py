@@ -18,9 +18,13 @@ def _env_lista(nombre):
     return [v.strip() for v in _env(nombre).split(',') if v.strip()]
 
 
-# Carga un archivo .env si existe (solo para desarrollo local)
+# Se están ejecutando las pruebas automáticas (python manage.py test)
+EN_PRUEBAS = len(sys.argv) > 1 and sys.argv[1] == 'test'
+
+# Carga un archivo .env si existe (solo para desarrollo local).
+# Las pruebas no lo leen: deben dar el mismo resultado en tu PC y en el VPS de producción.
 _archivo_env = BASE_DIR / '.env'
-if _archivo_env.exists():
+if _archivo_env.exists() and not EN_PRUEBAS:
     for _linea in _archivo_env.read_text(encoding='utf-8').splitlines():
         _linea = _linea.strip()
         if _linea and not _linea.startswith('#') and '=' in _linea:
@@ -30,11 +34,10 @@ if _archivo_env.exists():
 # Seguridad
 # En producción define estas variables de entorno:
 #   NOVAPAY_SECRET_KEY, NOVAPAY_DEBUG=0, NOVAPAY_ALLOWED_HOSTS=dominio.cl,www.dominio.cl
-# Se están ejecutando las pruebas automáticas (python manage.py test)
-EN_PRUEBAS = len(sys.argv) > 1 and sys.argv[1] == 'test'
 
-# Por seguridad, si no se indica nada se asume producción
-DEBUG = _env_bool('NOVAPAY_DEBUG', False)
+# Por seguridad, si no se indica nada se asume producción.
+# Las pruebas usan la configuración de desarrollo (sin redirección a HTTPS).
+DEBUG = EN_PRUEBAS or _env_bool('NOVAPAY_DEBUG', False)
 
 SECRET_KEY = _env('NOVAPAY_SECRET_KEY')
 if not SECRET_KEY and EN_PRUEBAS:
@@ -140,7 +143,10 @@ def _base_desde_url(url):
     }
 
 
-if _env('DATABASE_URL'):
+if EN_PRUEBAS:
+    # Base temporal: el usuario de PostgreSQL del VPS no tiene permiso para crear bases de prueba
+    DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3', 'NAME': BASE_DIR / 'db.sqlite3'}}
+elif _env('DATABASE_URL'):
     DATABASES = {'default': _base_desde_url(_env('DATABASE_URL'))}
 elif _env('NOVAPAY_DB_HOST'):
     DATABASES = {
