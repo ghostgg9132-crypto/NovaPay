@@ -1,0 +1,77 @@
+{% extends "admin/index.html" %}
+{% load static %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <script src="{% static 'app.js' %}" nonce="{{ csp_nonce }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<div class="np-tablero">
+
+  <header class="tablero-cabecera">
+    <div>
+      <span class="volanta">Seguimiento · últimos {{ dias_tablero }} días · {% now "j \d\e F" %}</span>
+      <h1>{% if tareas_registros_total %}{{ tareas_registros_total }} asunto{{ tareas_registros_total|pluralize }} por revisar{% else %}Todo al día{% endif %}</h1>
+      <p>Cifras de pagos reales (sin pagos de prueba). Cada tarjeta de pendientes abre la lista ya filtrada.</p>
+    </div>
+    <div class="acciones-rapidas">
+      <a class="boton cobre" href="{% url 'admin_panel' %}">Panel de operación</a>
+      <a class="boton borde" href="{% url 'admin:pagos_transaccion_changelist' %}">Todas las transacciones</a>
+    </div>
+  </header>
+
+  {% include "tablero/_indicadores.html" %}
+
+  <section class="tarjeta">
+    <div class="tarjeta-cab"><div><h2>Pendientes</h2><p class="tenue">Lo que necesita una acción tuya en este panel.</p></div></div>
+    <ul class="lista-tareas columnas">
+      {% for tarea in tareas_registros %}
+        <li class="{% if tarea.cantidad %}pendiente{% else %}listo{% endif %}">
+          <span class="tarea-icono">{% include "_icono.html" with nombre=tarea.icono %}</span>
+          <div>
+            <b>{{ tarea.titulo }}</b>
+            <span>{% if tarea.cantidad %}{{ tarea.texto }}{% else %}Nada pendiente.{% endif %}</span>
+          </div>
+          {% if tarea.cantidad %}
+            <a class="tarea-accion" href="{{ tarea.ancla }}"><b>{{ tarea.cantidad }}</b> {{ tarea.accion }} {% include "_icono.html" with nombre="flecha" %}</a>
+          {% else %}
+            <span class="estado aprobada">Al día</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <div class="rejilla-principal">
+    <section class="tarjeta">
+      {% include "tablero/_ingresos.html" %}
+    </section>
+
+    <section class="tarjeta">
+      <div class="tarjeta-cab"><div><h2>Los que más venden</h2><p class="tenue">Comercios con más ventas aprobadas en {{ dias_tablero }} días.</p></div></div>
+      {% if top_comercios %}
+        <ul class="barras-lista">
+          {% for t in top_comercios %}
+            <li>
+              <span class="barras-nombre">{{ t.nombre }}</span>
+              <svg class="barra-h" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="barra-h-fondo" x="0" y="0" width="100" height="10"/><rect class="barra-h-valor" x="0" y="0" width="{{ t.ancho }}" height="10"/></svg>
+              <span class="barras-valor mono">{{ t.total|floatformat:"0g" }} {{ t.moneda }} · {{ t.cantidad }} pago{{ t.cantidad|pluralize }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="vacio-caja"><b>Aún no hay ventas</b><span>Aquí aparecerán los comercios que más venden.</span></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="rejilla-dos">
+    <section class="tarjeta">{% include "tablero/_medios.html" %}</section>
+    <section class="tarjeta">{% include "tablero/_estados.html" %}</section>
+  </div>
+
+  <h2 class="np-titulo-registros">Registros</h2>
+</div>
+{{ block.super }}
+{% endblock %}
