@@ -54,9 +54,21 @@ python manage.py test
 7. **En producción los proveedores en modo prueba quedan bloqueados**, y
    ningún pago de prueba se liquida nunca.
 8. Los reembolsos se marcan "en proceso" antes de llamar al proveedor. Si
-   no hay respuesta, quedan bloqueados para revisión manual (/admin).
+   no hay respuesta, quedan bloqueados para revisión manual (administrador de Django).
 
-Todo queda registrado en **Eventos de pago** (en /admin).
+Todo queda registrado en **Eventos de pago** (en el administrador de Django).
+
+## Seguridad del sitio
+
+- **Content Security Policy** con nonce: el navegador solo ejecuta los scripts de NovaPay
+  (`static/app.js`) y el antifraude de Mercado Pago. No hay JavaScript ni estilos en línea.
+- **Administrador de Django en una ruta secreta** (`NOVAPAY_ADMIN_URL`). `deploy/actualizar.sh`
+  la genera la primera vez y la muestra al terminar. El panel de operación diario sigue en `/administracion/`.
+- Páginas de error propias (400, 403, 404, 500 y formulario vencido), sin rastros del framework.
+- Las páginas con sesión iniciada no se guardan en caché (`Cache-Control: no-store`),
+  hay `Permissions-Policy` y nginx no muestra su versión.
+- El comercio ve nombres de medios de pago y eventos para personas, nunca claves internas
+  ni respuestas crudas de los proveedores. Los errores técnicos solo quedan en el registro del servidor.
 
 ## Publicar en un VPS de Hostinger (Ubuntu 24.04)
 
@@ -81,6 +93,8 @@ Para publicar cambios (como root en el VPS):
 cd /opt/novapay && sudo -u novapay git pull && bash deploy/actualizar.sh
 ```
 
+Al terminar muestra la ruta del administrador de Django (`NOVAPAY_ADMIN_URL`).
+
 ## Registro de comercios
 
 1. El comercio completa el formulario de registro y la cuenta se crea.
@@ -89,7 +103,7 @@ cd /opt/novapay && sudo -u novapay git pull && bash deploy/actualizar.sh
    minutos, máximo 5 intentos, reenvío cada 60 segundos).
 3. La cuenta nace **en revisión**: puede entrar al panel, pero no crear
    cobros ni recibir pagos. Los administradores reciben un correo.
-4. Un administrador lo aprueba en /admin → Usuarios → acción
+4. Un administrador lo aprueba en el administrador de Django → Usuarios → acción
    **"Aprobar comercios"**, y el comercio recibe un correo de aviso.
    Con **"Suspender comercios"** deja de poder cobrar, incluso con enlaces ya creados.
 
@@ -113,7 +127,7 @@ transferencia confirmada en la blockchain (página de pago que se
 actualiza sola + revisión automática cada 5 minutos). El plazo es de 60
 minutos; un pago que llegue tarde se acredita igual durante 2 días.
 Los reembolsos se hacen a mano desde la billetera y se confirman en
-/admin → Transacciones → "Confirmar reembolso".
+el administrador de Django → Transacciones → "Confirmar reembolso".
 
 **USDT y USDC por Polygon y BNB Smart Chain (BEP-20).** Funciona igual que
 TRON (monto único por cobro, el dinero llega directo, sin comisión de
@@ -127,7 +141,7 @@ gratuitos y solo acepta bloques "finalized" (no se pueden revertir); si
 quieres un nodo propio o con clave (Alchemy, Ankr, dRPC), ponlo en
 `CRIPTO_RPC_POLYGON` / `CRIPTO_RPC_BSC`. Quien paga necesita un poco de POL
 (Polygon) o BNB (BSC) para la comisión de la red. Una transferencia que no
-calza con ningún cobro queda registrada en /admin → Eventos de pago
+calza con ningún cobro queda registrada en el administrador de Django → Eventos de pago
 (`cripto_sin_cobro`).
 
 **Bitcoin a billetera propia (sin nodo ni intermediario).** NovaPay guarda
