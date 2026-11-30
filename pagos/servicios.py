@@ -6,7 +6,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.mail import send_mail
+from config import correo
 from django.db import transaction as db_transaction
 from django.utils import timezone
 
@@ -575,20 +575,24 @@ def avisar_liquidacion_pagada(liquidacion_id):
         liquidacion = Liquidacion.objects.select_related('comercio').get(pk=liquidacion_id)
         comercio = liquidacion.comercio
         base = getattr(settings, 'NOVAPAY_URL_BASE', '').rstrip('/')
-        send_mail(
-            subject=f'NovaPay: te transferimos {liquidacion.monto} {liquidacion.moneda}',
-            message=(
-                f'Hola {comercio.nombre_comercio or comercio.email},\n\n'
-                f'Transferimos tu liquidación por {liquidacion.monto} {liquidacion.moneda} '
-                f'({liquidacion.transacciones.count()} pago(s)).\n'
-                + (f'Comprobante / referencia: {liquidacion.referencia_transferencia}\n'
-                   if liquidacion.referencia_transferencia else '')
-                + (f'\nCuenta de destino:\n{liquidacion.datos_abono}\n' if liquidacion.datos_abono else '')
-                + f'\nPuedes ver el detalle en {base}/pagos/liquidaciones/\n'
-            ),
-            from_email=None,
-            recipient_list=list({comercio.correo_abono or comercio.email, comercio.email}),
-            fail_silently=True,
+        detalles = [
+            ('Monto transferido', f'{liquidacion.monto} {liquidacion.moneda}'),
+            ('Pagos incluidos', liquidacion.transacciones.count()),
+        ]
+        if liquidacion.referencia_transferencia:
+            detalles.append(('Comprobante / referencia', liquidacion.referencia_transferencia))
+        if liquidacion.datos_abono:
+            detalles.append(('Cuenta de destino', liquidacion.datos_abono))
+        correo.enviar(
+            f'NovaPay: te transferimos {liquidacion.monto} {liquidacion.moneda}',
+            f'Hola {comercio.nombre_comercio or comercio.email},\n\n'
+            f'Transferimos tu liquidación por {liquidacion.monto} {liquidacion.moneda}. '
+            'Según tu banco, puede tardar unas horas en verse en tu cuenta.',
+            [comercio.correo_abono or comercio.email, comercio.email],
+            titulo='Te transferimos tu liquidación',
+            detalles=detalles,
+            boton_texto='Ver mis liquidaciones',
+            boton_url=f'{base}/pagos/liquidaciones/',
         )
     except Exception:
         logger.exception('No se pudo avisar la liquidación %s', liquidacion_id)
@@ -598,20 +602,22 @@ def notificar_pago_aprobado(transaccion_id):
     try:
         transaccion = Transaccion.objects.select_related('enlace__comercio').get(pk=transaccion_id)
         comercio = transaccion.enlace.comercio
-        send_mail(
-            subject=f'NovaPay: recibiste un pago de {transaccion.monto} {transaccion.moneda}',
-            message=(
-                f'Hola {comercio.nombre_comercio or comercio.email},\n\n'
-                f'Se aprobó el pago del cobro "{transaccion.enlace.descripcion}".\n'
-                f'Monto: {transaccion.monto} {transaccion.moneda}\n'
-                f'Comisión NovaPay: {transaccion.comision} {transaccion.moneda}\n'
-                f'Para tu comercio: {transaccion.monto_comercio} {transaccion.moneda}\n'
-                f'Medio: {transaccion.proveedor} · Orden {transaccion.orden_compra}\n\n'
-                'Puedes ver el detalle en tu panel de NovaPay.'
-            ),
-            from_email=None,
-            recipient_list=[comercio.email],
-            fail_silently=True,
+        base = getattr(settings, 'NOVAPAY_URL_BASE', '').rstrip('/')
+        correo.enviar(
+            f'NovaPay: recibiste un pago de {transaccion.monto} {transaccion.moneda}',
+            f'Hola {comercio.nombre_comercio or comercio.email},\n\n'
+            f'Se aprobó el pago del cobro "{transaccion.enlace.descripcion}".',
+            [comercio.email],
+            titulo='¡Recibiste un pago!',
+            detalles=[
+                ('Monto', f'{transaccion.monto} {transaccion.moneda}'),
+                ('Comisión NovaPay', f'{transaccion.comision} {transaccion.moneda}'),
+                ('Para tu comercio', f'{transaccion.monto_comercio} {transaccion.moneda}'),
+                ('Medio de pago', transaccion.nombre_proveedor or '—'),
+                ('Orden', transaccion.orden_compra),
+            ],
+            boton_texto='Ver el pago',
+            boton_url=f'{base}/pagos/transaccion/{transaccion.codigo}/' if base else '',
         )
     except Exception:
         logger.exception('No se pudo notificar el pago %s', transaccion_id)
