@@ -1,14 +1,21 @@
 from .base import ErrorProveedor, InicioPago, ResultadoPago, ResultadoReembolso
 from .binance import BinancePay
+from .bitcoin import Bitcoin
 from .flow import Flow
 from .mercadopago import MercadoPago
 from .simulador import Simulador
+from .stable_evm import StableEvm
 from .usdt_tron import UsdtTron
 from .webpay import WebpayPlus
 
 _PROVEEDORES = {
     proveedor.clave: proveedor
-    for proveedor in (MercadoPago(), WebpayPlus(), Flow(), BinancePay(), UsdtTron(), Simulador())
+    for proveedor in (
+        MercadoPago(), WebpayPlus(), Flow(), BinancePay(), UsdtTron(),
+        StableEvm('polygon', 'USDT'), StableEvm('polygon', 'USDC'),
+        StableEvm('bsc', 'USDT'), StableEvm('bsc', 'USDC'),
+        Bitcoin(), Simulador(),
+    )
 }
 
 
@@ -41,6 +48,11 @@ def disponibles():
 
 def todos():
     return list(_PROVEEDORES.values())
+
+
+def claves_billetera_propia():
+    """Proveedores que cobran a una billetera de la empresa y se reconocen leyendo la blockchain."""
+    return [p.clave for p in _PROVEEDORES.values() if getattr(p, 'billetera_propia', False)]
 
 
 __all__ = [
