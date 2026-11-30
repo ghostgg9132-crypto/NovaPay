@@ -1,0 +1,1 @@
+{% if valor is None %}<span class="variacion neutra">sin datos previos</span>{% elif valor >= 0 %}<span class="variacion sube">{% include "_icono.html" with nombre="subida" %} +{{ valor }}%</span>{% else %}<span class="variacion baja">{% include "_icono.html" with nombre="bajada" %} {{ valor }}%</span>{% endif %}

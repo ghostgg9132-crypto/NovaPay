@@ -49,7 +49,7 @@
     </div>
   </header>
 
-  <main class="app-main" id="contenido">
+  <main class="app-main {% block main_clase %}{% endblock %}" id="contenido">
     {% if messages %}
       <div class="mensajes" role="status">
         {% for message in messages %}
