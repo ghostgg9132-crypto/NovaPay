@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>{{ asunto }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f3efe6;font-family:'Segoe UI',Helvetica,Arial,sans-serif;color:#17181c;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3efe6;padding:28px 12px;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
+      <tr><td style="background:#17181c;border-radius:12px 12px 0 0;padding:18px 26px;border-bottom:3px solid #e0703f;">
+        <span style="display:inline-block;width:26px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:#2a2c33;color:#e0703f;font-weight:800;font-size:15px;vertical-align:middle;">N</span>
+        <span style="font-size:20px;font-weight:800;letter-spacing:-0.5px;color:#fffdf8;vertical-align:middle;margin-left:8px;">nova<span style="color:#e0703f;">pay</span></span>
+      </td></tr>
+      <tr><td style="background:#fffdf8;padding:28px 26px;border:1px solid #ddd5c5;border-top:0;border-radius:0 0 12px 12px;">
+        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.25;color:#17181c;">{% block titulo %}{{ titulo }}{% endblock %}</h1>
+        {% block cuerpo %}
+        {% for parrafo in parrafos %}
+          <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#4b4f58;">{{ parrafo|linebreaksbr }}</p>
+        {% endfor %}
+        {% if detalles %}
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 18px;border-top:1px solid #ddd5c5;">
+            {% for etiqueta, valor in detalles %}
+              <tr>
+                <td style="padding:9px 0;border-bottom:1px solid #ddd5c5;font-size:14px;color:#7a7d84;">{{ etiqueta }}</td>
+                <td align="right" style="padding:9px 0;border-bottom:1px solid #ddd5c5;font-size:14px;color:#17181c;font-family:Consolas,'Courier New',monospace;font-weight:600;">{{ valor|linebreaksbr }}</td>
+              </tr>
+            {% endfor %}
+          </table>
+        {% endif %}
+        {% if boton_url %}
+          <table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 6px;">
+            <tr><td style="border-radius:8px;background:#b8441b;">
+              <a href="{{ boton_url }}" style="display:inline-block;padding:12px 22px;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;">{{ boton_texto|default:"Abrir NovaPay" }}</a>
+            </td></tr>
+          </table>
+          <p style="margin:10px 0 0;font-size:12px;line-height:1.5;color:#7a7d84;">Si el botón no funciona, copia este link en tu navegador:<br><span style="word-break:break-all;color:#b8441b;">{{ boton_url }}</span></p>
+        {% endif %}
+        {% endblock %}
+      </td></tr>
+      <tr><td style="padding:16px 8px;text-align:center;font-size:12px;line-height:1.5;color:#7a7d84;">
+        NovaPay · Cobros para comercios en Chile{% if url_base %} · <a href="{{ url_base }}" style="color:#7a7d84;">{{ url_base }}</a>{% endif %}<br>
+        Este es un correo automático. Si respondes, lo recibe el equipo de NovaPay.
+      </td></tr>
+    </table>
+  </td></tr>
+</table>
+</body>
+</html>
