@@ -3,69 +3,64 @@
 {% block title %}Medios de pago | NovaPay{% endblock %}
 
 {% block content %}
-<section class="payment-container">
-    <h1>Medios de pago</h1>
-    <p>
-        NovaPay cobra a tus clientes a través de estos proveedores y luego te
-        liquida tu parte. No necesitas contratar nada por separado.
-    </p>
+<div class="encabezado">
+  <div>
+    <span class="volanta">Medios de pago</span>
+    <h1>Cómo te pueden pagar</h1>
+    <p>NovaPay cobra a tus clientes con estos medios y luego te liquida tu parte. No necesitas contratarlos por separado.</p>
+  </div>
+</div>
 
-    <div class="table-container">
-        <table>
-            <thead><tr><th>Proveedor</th><th>Qué permite</th><th>Estado</th></tr></thead>
-            <tbody>
-            {% for proveedor, activo in pasarela %}
-                <tr>
-                    <td><strong>{{ proveedor.nombre }}</strong></td>
-                    <td>{{ proveedor.descripcion }}</td>
-                    <td>
-                        {% if activo %}
-                            <span class="estado aprobada">Activo{% if proveedor.es_prueba %} · pruebas{% endif %}</span>
-                        {% else %}
-                            <span class="estado">No configurado</span>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-    </div>
-
-    {% if split_mp %}
-        <h2>Recibe tus pagos de Mercado Pago directo</h2>
-        {% if cuenta_mp and cuenta_mp.activa %}
-            <div class="panel-notice">
-                <strong>Cuenta conectada{% if cuenta_mp.apodo %}: {{ cuenta_mp.apodo }}{% endif %}</strong><br>
-                Los pagos con Mercado Pago llegan directo a tu cuenta. Mercado Pago descuenta su
-                comisión y la de NovaPay en el momento; esos pagos no aparecen en tus liquidaciones.
-            </div>
-            <form method="POST" action="{% url 'mp_desconectar' %}">
-                {% csrf_token %}
-                <button type="submit" class="secondary">Desconectar mi Mercado Pago</button>
-            </form>
-        {% else %}
-            {% if cuenta_mp.error %}<p class="form-message warning">{{ cuenta_mp.error }}</p>{% endif %}
-            <p>
-                Conecta tu propia cuenta de Mercado Pago y el dinero de cada pago te llegará directo,
-                ya descontada la comisión de NovaPay. Si no la conectas,
-                NovaPay recibe el pago y te lo transfiere en tus liquidaciones.
-            </p>
-            <form method="POST" action="{% url 'mp_conectar' %}">
-                {% csrf_token %}
-                <button type="submit">Conectar mi Mercado Pago</button>
-            </form>
-        {% endif %}
-    {% endif %}
-
-    {% if proveedores %}
-        <h2>Cuentas vinculadas de tu comercio</h2>
-        {% for proveedor in proveedores %}
-            <div class="panel-notice">
-                <strong>{{ proveedor.get_proveedor_display }}</strong> · {{ proveedor.get_estado_display }}
-            </div>
-        {% endfor %}
-    {% endif %}
-
-    <a href="{% url 'panel' %}">Volver al panel</a>
+<section class="hoja">
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Medio</th><th>Qué permite</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for proveedor, activo in pasarela %}
+        <tr>
+          <td><strong>{{ proveedor.nombre }}</strong></td>
+          <td>{{ proveedor.descripcion }}</td>
+          <td>{% if activo %}<span class="estado aprobada">Activo{% if proveedor.es_prueba %} · pruebas{% endif %}</span>{% else %}<span class="estado">No disponible</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </section>
+
+{% if split_mp %}
+<section class="hoja">
+  <h2>Recibe los pagos de Mercado Pago directo</h2>
+  {% if cuenta_mp and cuenta_mp.activa %}
+    <div class="aviso ok">
+      <strong>Cuenta conectada{% if cuenta_mp.apodo %}: {{ cuenta_mp.apodo }}{% endif %}</strong><br>
+      Los pagos con Mercado Pago llegan directo a tu cuenta. Mercado Pago descuenta su comisión y la de
+      NovaPay en el momento; esos pagos no aparecen en tus liquidaciones.
+    </div>
+    <form method="POST" action="{% url 'mp_desconectar' %}">
+      {% csrf_token %}
+      <button type="submit" class="boton borde">Desconectar mi Mercado Pago</button>
+    </form>
+  {% else %}
+    {% if cuenta_mp.error %}<p class="form-message warning">{{ cuenta_mp.error }}</p>{% endif %}
+    <p>
+      Conecta tu cuenta de Mercado Pago y el dinero de cada pago te llegará directo, ya descontada la
+      comisión de NovaPay. Si no la conectas, NovaPay recibe el pago y te lo transfiere en tus liquidaciones.
+    </p>
+    <form method="POST" action="{% url 'mp_conectar' %}">
+      {% csrf_token %}
+      <button type="submit" class="boton cobre">Conectar mi Mercado Pago</button>
+    </form>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if proveedores %}
+<section class="hoja">
+  <h2>Cuentas vinculadas</h2>
+  {% for proveedor in proveedores %}
+    <div class="panel-notice"><strong>{{ proveedor.get_proveedor_display }}</strong> · {{ proveedor.get_estado_display }}</div>
+  {% endfor %}
+</section>
+{% endif %}
 {% endblock %}
