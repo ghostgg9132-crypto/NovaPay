@@ -110,6 +110,19 @@ h1, h2, h3 { font-family: var(--display); line-height: 1.1; letter-spacing: -.02
 .menu .separador { width: 1px; height: 20px; background: var(--linea); margin: 0 6px; }
 .menu .usuario { color: var(--tinta-3); font-size: 13px; padding: 0 8px; }
 
+/* Correo del administrador: lleva al administrador de Django y lo avisa al pasar el mouse */
+.menu a.usuario-admin { position: relative; padding: 7px 11px; }
+.menu a.usuario-admin::after {
+  content: attr(data-ayuda);
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30;
+  white-space: nowrap; pointer-events: none;
+  background: var(--tinta); color: var(--hoja);
+  font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: var(--radio);
+  opacity: 0; transform: translateY(-4px); transition: opacity .15s, transform .15s;
+}
+.menu a.usuario-admin:hover::after,
+.menu a.usuario-admin:focus-visible::after { opacity: 1; transform: none; }
+
 .menu-boton {
   display: none; background: none; border: 1px solid var(--linea-fuerte);
   border-radius: var(--radio); padding: 6px 10px; cursor: pointer; font-size: 14px;
