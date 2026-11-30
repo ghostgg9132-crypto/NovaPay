@@ -658,6 +658,48 @@ input[type="search"] { -webkit-appearance: none; appearance: none; }
 .lista-saldos .monto { font-family: var(--mono); font-weight: 600; }
 .lista-saldos .estado { align-self: flex-start; margin-top: 4px; }
 
+/* Panel del comercio: monedas y medios de pago */
+.monedas-panel { margin-top: 28px; }
+.monedas-panel + .hoja { margin-top: 20px; }
+.bloque-cab { margin-bottom: 14px; }
+.bloque-cab h2 { font-size: 24px; }
+.bloque-cab p { margin-top: 2px; font-size: 14px; }
+.monedas-panel .subtitulo { font-size: 15px; margin: 0 0 12px; }
+.dolar-hoy {
+  display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-radius: 12px;
+  background: linear-gradient(135deg, #17181c, #2a2c33); color: #ece7dc;
+}
+.dolar-hoy small { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #c9c2b4; }
+.dolar-hoy strong { font-size: 26px; font-weight: 600; color: #fff; line-height: 1.15; }
+.dolar-hoy span { font-size: 12px; color: #b5ae9f; }
+.reglas-cambio { list-style: none; display: flex; flex-direction: column; }
+.reglas-cambio li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0 10px 16px; border-top: 1px solid var(--linea); position: relative; font-size: 14px; }
+.reglas-cambio li::before { content: ""; position: absolute; left: 0; top: 17px; width: 7px; height: 7px; border-radius: 50%; background: var(--cobre); }
+.reglas-cambio li span, .lista-recepcion li span, .grupo-medios small { color: var(--tinta-2); font-size: 13px; }
+.lista-conversiones { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.lista-conversiones li { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; background: #fff; font-size: 14px; }
+.lista-conversiones small { color: var(--tinta-3); font-size: 12px; }
+.lista-recepcion { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.lista-recepcion li {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 14px; border: 1px solid var(--linea); border-radius: 12px; background: #fff;
+}
+.lista-recepcion li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.moneda-chip { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--papel-2); color: var(--tinta); font-size: 12px; font-weight: 600; }
+.lista-recepcion .moneda-chip { padding: 8px 10px; border-radius: 10px; background: var(--cobre); color: #fff; }
+.grupo-medios + .grupo-medios { margin-top: 16px; }
+.grupo-medios > b { display: block; font-size: 13px; color: var(--tinta-3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 6px; }
+.grupo-medios ul { list-style: none; }
+.grupo-medios li { display: flex; flex-direction: column; gap: 2px; padding: 9px 0; border-top: 1px solid var(--linea); font-size: 14px; }
+.grupo-medios + .tarea-accion { margin-top: 14px; }
+.barras-nombre small { font-size: 12px; }
+.pago-real { display: block; font-size: 12px; color: var(--tinta-3); font-family: var(--mono); }
+@media (max-width: 560px) {
+  .lista-recepcion li { grid-template-columns: auto minmax(0, 1fr); }
+  .lista-recepcion li > .estado, .lista-recepcion li > .boton { grid-column: 2; justify-self: start; }
+  .dolar-hoy strong { font-size: 22px; }
+}
+
 @media (max-width: 1100px) {
   .rejilla-principal { grid-template-columns: 1fr; }
 }
