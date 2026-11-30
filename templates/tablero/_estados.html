@@ -1,0 +1,16 @@
+<div class="tarjeta-cab">
+  <div><h2>Estado de los pagos</h2><p class="tenue">Todos los intentos de pago de los últimos {{ dias_tablero }} días.</p></div>
+  {% if tasa_aprobacion is not None %}<div class="cifra-grande"><strong>{{ tasa_aprobacion }}%</strong><span>aprobados</span></div>{% endif %}
+</div>
+{% if total_intentos %}
+  <svg class="barra-apilada" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="Distribución de estados de los pagos">
+    {% for e in estados %}{% if e.cantidad %}<rect class="tono-{{ e.tono }}" x="{{ e.x }}" y="0" width="{{ e.ancho }}" height="10"><title>{{ e.nombre }}: {{ e.cantidad }} ({{ e.porcentaje }}%)</title></rect>{% endif %}{% endfor %}
+  </svg>
+  <ul class="leyenda-estados">
+    {% for e in estados %}
+      <li><span class="muestra tono-{{ e.tono }}" aria-hidden="true"></span><span>{{ e.nombre }}</span><b class="mono">{{ e.cantidad }}</b><span class="tenue mono">{{ e.porcentaje }}%</span></li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="vacio-caja"><b>Sin intentos de pago</b><span>Cuando un cliente intente pagar, verás aquí cuántos se aprueban y cuántos fallan.</span></div>
+{% endif %}

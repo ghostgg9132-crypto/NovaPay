@@ -1,0 +1,24 @@
+<section class="indicadores" aria-label="Indicadores de los últimos {{ dias_tablero }} días">
+  {% for ind in indicadores %}
+    <article class="indicador destacado">
+      <div class="indicador-cab"><span>Cobrado ({{ ind.moneda }})</span>{% include "_icono.html" with nombre="pagos" %}</div>
+      <strong>{% if ind.moneda == 'CLP' %}${{ ind.volumen|floatformat:"0g" }}{% else %}{{ ind.volumen|floatformat:"2g" }}{% endif %}</strong>
+      <p>{% include "_variacion.html" with valor=ind.volumen_var %} {{ ind.pagos }} pago{{ ind.pagos|pluralize }} aprobado{{ ind.pagos|pluralize }}</p>
+    </article>
+    <article class="indicador">
+      <div class="indicador-cab"><span>Ganancia NovaPay ({{ ind.moneda }})</span>{% include "_icono.html" with nombre="dinero" %}</div>
+      <strong>{% if ind.moneda == 'CLP' %}${{ ind.comisiones|floatformat:"0g" }}{% else %}{{ ind.comisiones|floatformat:"2g" }}{% endif %}</strong>
+      <p>{% include "_variacion.html" with valor=ind.comisiones_var %} comisión {{ comision_porcentaje }}%</p>
+    </article>
+  {% endfor %}
+  <article class="indicador">
+    <div class="indicador-cab"><span>Tasa de aprobación</span>{% include "_icono.html" with nombre="tareas" %}</div>
+    <strong>{% if tasa_aprobacion is not None %}{{ tasa_aprobacion }}%{% else %}—{% endif %}</strong>
+    <p>de los pagos terminados · {{ total_intentos }} intento{{ total_intentos|pluralize }}</p>
+  </article>
+  <article class="indicador">
+    <div class="indicador-cab"><span>Comercios habilitados</span>{% include "_icono.html" with nombre="comercios" %}</div>
+    <strong>{{ comercios_activos }}</strong>
+    <p>de {{ total_comercios }} registrado{{ total_comercios|pluralize }}{% if comercios_por_aprobar %} · <a class="enlace" href="{{ enlace_por_aprobar }}">{{ comercios_por_aprobar }} por aprobar</a>{% endif %}</p>
+  </article>
+</section>

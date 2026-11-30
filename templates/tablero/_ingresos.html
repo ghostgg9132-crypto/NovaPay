@@ -1,0 +1,45 @@
+<div class="tarjeta-cab">
+  <div>
+    <h2>Ingresos por día</h2>
+    <p class="tenue">Monto de los pagos aprobados cada día. Pasa el mouse por una barra para ver el detalle.</p>
+  </div>
+</div>
+{% for serie in series %}
+  <figure class="grafico" data-grafico>
+    <figcaption class="grafico-titulo">
+      <span class="mono">{{ serie.moneda }}</span>
+      <span>Total {{ dias_tablero }} días: <b class="mono">{% if serie.moneda == 'CLP' %}${{ serie.total|floatformat:"0g" }}{% else %}{{ serie.total|floatformat:"2g" }}{% endif %}</b></span>
+    </figcaption>
+    <svg class="grafico-svg" viewBox="0 0 {{ serie.ancho }} {{ serie.alto }}" role="img"
+         aria-label="Ingresos diarios en {{ serie.moneda }} de los últimos {{ dias_tablero }} días">
+      <line class="grafico-guia" x1="0" x2="{{ serie.ancho }}" y1="{{ serie.linea_max }}" y2="{{ serie.linea_max }}"/>
+      <text class="grafico-eje" x="0" y="{{ serie.linea_max|add:'-4' }}">máx {% if serie.moneda == 'CLP' %}${{ serie.maximo|floatformat:"0g" }}{% else %}{{ serie.maximo|floatformat:"2g" }}{% endif %}</text>
+      {% for b in serie.barras %}
+        <g class="grafico-barra" data-dia="{{ b.dia|date:'l j \d\e F' }}"
+           data-monto="{% if serie.moneda == 'CLP' %}${{ b.total|floatformat:'0g' }}{% else %}{{ b.total|floatformat:'2g' }} {{ serie.moneda }}{% endif %}"
+           data-pagos="{{ b.cantidad }} pago{{ b.cantidad|pluralize }}"
+           data-comision="{% if serie.moneda == 'CLP' %}${{ b.comision|floatformat:'0g' }}{% else %}{{ b.comision|floatformat:'2g' }}{% endif %}">
+          <rect class="grafico-zona" x="{{ b.hit_x }}" y="0" width="{{ b.hit_ancho }}" height="{{ serie.linea_base }}"/>
+          {% if b.alto %}<rect class="grafico-valor" x="{{ b.x }}" y="{{ b.y }}" width="{{ b.ancho }}" height="{{ b.alto }}" rx="2"/>{% endif %}
+        </g>
+        {% if b.etiqueta %}<text class="grafico-eje" x="{{ b.etiqueta_x }}" y="{{ serie.etiqueta_y }}" text-anchor="middle">{{ b.dia|date:"d/m" }}</text>{% endif %}
+      {% endfor %}
+      <line class="grafico-base" x1="0" x2="{{ serie.ancho }}" y1="{{ serie.linea_base }}" y2="{{ serie.linea_base }}"/>
+    </svg>
+    <div class="grafico-tip" role="status" aria-live="polite" hidden></div>
+    <details class="ver-datos">
+      <summary>Ver los datos en tabla</summary>
+      <div class="table-container">
+        <table class="tabla">
+          <thead><tr><th>Día</th><th>Pagos</th><th>Cobrado</th><th>Comisión</th></tr></thead>
+          <tbody>
+          {% for b in serie.barras %}{% if b.cantidad %}
+            <tr><td>{{ b.dia|date:"d/m/Y" }}</td><td>{{ b.cantidad }}</td><td class="monto">{{ b.total|floatformat:"2g" }}</td><td class="monto">{{ b.comision|floatformat:"2g" }}</td></tr>
+          {% endif %}{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </figure>
+  {% if not serie.pagos %}<p class="vacio-caja"><b>Sin ingresos en estos {{ dias_tablero }} días</b><span>Cuando los comercios reciban pagos aprobados, las barras aparecerán aquí.</span></p>{% endif %}
+{% endfor %}
