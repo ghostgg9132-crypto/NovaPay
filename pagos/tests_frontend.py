@@ -119,6 +119,29 @@ class GuiasTests(TestCase):
         self.assertNotIn('style="', html)
 
 
+class TableroTests(TestCase):
+
+    def test_tablero_con_grafico_e_indicadores(self):
+        from django.utils import timezone
+        admin = Usuario.objects.create_superuser(email='a@x.cl', password='x')
+        comercio = Usuario.objects.create_user(email='c@x.cl', password='x', aprobado=True, nombre_comercio='Tienda Uno')
+        enlace = EnlacePago.objects.create(comercio=comercio, descripcion='Polera', monto=15000)
+        Transaccion.objects.create(enlace=enlace, monto=15000, monto_cobrado=15000, proveedor='webpay',
+                                   orden_compra='NPT1', estado='aprobada', es_prueba=False,
+                                   autorizado=timezone.now())
+        self.client.force_login(admin)
+        html = self.client.get(reverse('admin_panel')).content.decode()
+        self.assertIn('Ingresos por día', html)
+        self.assertIn('class="grafico-valor"', html)
+        self.assertIn('Webpay Plus', html)           # medio de pago con su nombre
+        self.assertIn('Tienda Uno', html)            # comercios que más venden
+        # Las coordenadas del SVG usan punto decimal (la coma regional rompe el gráfico)
+        coordenadas = re.findall(r'<rect[^>]*>', html)
+        self.assertTrue(coordenadas)
+        for rect in coordenadas:
+            self.assertNotRegex(rect, r'(x|y|width|height)="[^"]*,', rect)
+
+
 class ErroresTests(TestCase):
 
     @override_settings(DEBUG=False)
