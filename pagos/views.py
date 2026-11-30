@@ -664,12 +664,12 @@ def webhook_binance(request):
 
 
 # ---------------------------------------------------------------------------
-# USDT a billetera propia (TRON)
+# Cripto a billetera propia (USDT TRON, USDT/USDC en Polygon y BSC, Bitcoin)
 # ---------------------------------------------------------------------------
 
 def _revisar_usdt(transaccion):
     """Consulta la blockchain como máximo cada 15 segundos por cobro (la billetera se lee una vez cada 10 s)."""
-    usdt = proveedores.obtener_cualquiera('usdt_tron')
+    usdt = proveedores.obtener_cualquiera(transaccion.proveedor)
     if (
         transaccion.estado not in (Transaccion.Estados.PENDIENTE, Transaccion.Estados.ANULADA)
         or transaccion.requiere_revision
@@ -684,6 +684,8 @@ def _revisar_usdt(transaccion):
     except ErrorProveedor:
         return transaccion
     if resultado.estado == 'pendiente':
+        # Para mostrar al pagador, por ejemplo, "Recibimos tu pago: esperando confirmación"
+        cache.set(f'novapay:cripto:detalle:{transaccion.pk}', resultado.detalle, 120)
         return transaccion
     if transaccion.estado == Transaccion.Estados.ANULADA and resultado.estado != 'aprobada':
         return transaccion
@@ -708,9 +710,10 @@ def _limite_superado(request, grupo, maximo, segundos):
 @require_http_methods(['GET', 'POST'])
 def pago_usdt(request, codigo):
     transaccion = get_object_or_404(
-        Transaccion.objects.select_related('enlace__comercio'), codigo=codigo, proveedor='usdt_tron'
+        Transaccion.objects.select_related('enlace__comercio'), codigo=codigo,
+        proveedor__in=proveedores.claves_billetera_propia(),
     )
-    usdt = proveedores.obtener_cualquiera('usdt_tron')
+    usdt = proveedores.obtener_cualquiera(transaccion.proveedor)
 
     if request.method == 'POST' and _limite_superado(request, 'usdt_verificar', 20, 300):
         messages.warning(request, 'Demasiadas verificaciones seguidas. Espera un momento; la página se actualiza sola.')
@@ -729,16 +732,22 @@ def pago_usdt(request, codigo):
     monto = format(transaccion.monto_cobrado.normalize(), 'f')
 
     import segno
-    qr = segno.make(usdt.direccion, error='m').svg_inline(scale=5, dark='#101827', light='#ffffff')
+    qr = segno.make(usdt.contenido_qr(transaccion), error='m').svg_inline(scale=5, dark='#101827', light='#ffffff')
 
     return render(request, 'pagos/pago_usdt.html', {
         'transaccion': transaccion,
-        'direccion': usdt.direccion,
+        'direccion': usdt.direccion_de(transaccion),
         'monto': monto,
+        'moneda': usdt.moneda_cobro,
         'vence': vence,
         'vencido': vencido,
         'red_prueba': usdt.es_prueba,
         'red': usdt.red,
+        'red_nombre': usdt.red_nombre,
+        'aviso_red': usdt.aviso_red,
+        'tiempo_confirmacion': usdt.tiempo_confirmacion,
+        'es_bitcoin': usdt.moneda_cobro == 'BTC',
+        'estado_red': cache.get(f'novapay:cripto:detalle:{transaccion.pk}', ''),
         'qr': qr,
     })
 

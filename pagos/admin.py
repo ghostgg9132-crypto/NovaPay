@@ -2,7 +2,7 @@ from django.contrib import admin, messages
 from django.utils import timezone
 
 from . import servicios
-from .models import CuentaMercadoPago, EnlacePago, EventoPago, Liquidacion, Transaccion
+from .models import CuentaMercadoPago, DireccionBitcoin, EnlacePago, EventoPago, Liquidacion, Transaccion
 
 
 @admin.register(EnlacePago)
@@ -150,6 +150,22 @@ class EventoPagoAdmin(admin.ModelAdmin):
         return False
 
     # Es el registro de auditoría de los pagos: nadie lo borra, ni el administrador
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(DireccionBitcoin)
+class DireccionBitcoinAdmin(admin.ModelAdmin):
+    list_display = ('direccion', 'indice', 'transaccion', 'creado')
+    search_fields = ('direccion', 'transaccion__orden_compra')
+    readonly_fields = ('huella', 'indice', 'direccion', 'transaccion', 'creado')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
     def has_delete_permission(self, request, obj=None):
         return False
 

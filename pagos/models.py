@@ -337,6 +337,21 @@ class Transaccion(models.Model):
         return bool(self.mp_vendedor_id)
 
     @property
+    def es_billetera_propia(self):
+        """Cripto a la billetera de la empresa (USDT, USDC, Bitcoin): se paga en la página de NovaPay."""
+        from .proveedores import claves_billetera_propia
+        return self.proveedor in claves_billetera_propia()
+
+    @property
+    def url_explorador(self):
+        """Enlace a la transacción en el explorador de la blockchain, si corresponde."""
+        from .proveedores import obtener_cualquiera
+        proveedor = obtener_cualquiera(self.proveedor)
+        if proveedor is None or not hasattr(proveedor, 'url_tx'):
+            return ''
+        return proveedor.url_tx(self.referencia_proveedor)
+
+    @property
     def monto_cobrado_texto(self):
         if self.monto_cobrado is None:
             return ''
@@ -379,6 +394,35 @@ class ReservaMontoUsdt(models.Model):
 
     def __str__(self):
         return f'{self.monto} USDT'
+
+
+class DireccionBitcoin(models.Model):
+    """Dirección de Bitcoin generada desde la zpub de la empresa para un solo cobro."""
+
+    # Identifica la zpub (sha256 truncado): si se cambia la billetera, la numeración parte de nuevo
+    huella = models.CharField(max_length=16)
+
+    indice = models.PositiveIntegerField()
+
+    direccion = models.CharField(max_length=100, unique=True)
+
+    transaccion = models.OneToOneField(
+        Transaccion,
+        on_delete=models.PROTECT,
+        related_name='direccion_bitcoin'
+    )
+
+    creado = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'Dirección de Bitcoin'
+        verbose_name_plural = 'Direcciones de Bitcoin'
+        constraints = [
+            models.UniqueConstraint(fields=['huella', 'indice'], name='indice_unico_por_billetera'),
+        ]
+
+    def __str__(self):
+        return f'{self.direccion} (#{self.indice})'
 
 
 class EventoPago(models.Model):
