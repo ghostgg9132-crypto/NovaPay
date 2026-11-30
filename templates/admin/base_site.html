@@ -13,10 +13,10 @@
 
 {% block branding %}
 <div id="site-name">
-  <a href="{% url 'admin:index' %}" class="np-marca" aria-label="NovaPay, registros detallados">
+  <a href="{% url 'admin:index' %}" class="np-marca" aria-label="NovaPay, panel de administrador">
     <svg viewBox="0 0 28 28" aria-hidden="true"><rect x="1" y="1" width="26" height="26" rx="6" fill="#17181c"/><path d="M9 20V8l10 12V8" fill="none" stroke="#e0703f" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <span>nova<b>pay</b></span>
-    <em>Registros detallados</em>
+    <em>Panel de administrador</em>
   </a>
 </div>
 {% if user.is_anonymous %}
