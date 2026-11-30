@@ -48,8 +48,12 @@
       </table>
     </div>
   {% else %}
-    <p class="tenue">Aún no has creado ningún cobro.</p>
-    <div><a class="boton cobre" href="{% url 'crear_enlace' %}">Crear mi primer cobro</a></div>
+    <div class="vacio-caja">
+      <b>Aún no has creado ningún cobro</b>
+      <span>Un cobro es un link con el monto ya puesto. Lo envías a tu cliente y él paga con el medio que prefiera.</span>
+      <a class="boton cobre" href="{% url 'crear_enlace' %}">Crear mi primer cobro</a>
+    </div>
   {% endif %}
+  <p class="ayuda">Toca el nombre de un cobro para ver su QR, enviarlo por WhatsApp o ver quién pagó. «Pendiente» significa que aún espera el pago.</p>
 </section>
 {% endblock %}

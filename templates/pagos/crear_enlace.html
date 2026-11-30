@@ -4,28 +4,50 @@
 
 {% block content %}
 <a class="volver" href="{% url 'mis_enlaces' %}">← Mis cobros</a>
-<section class="hoja angosta mt">
+<div class="encabezado mt">
   <div>
     <span class="volanta">Nuevo cobro</span>
     <h1>¿Qué vas a cobrar?</h1>
-    <p class="tenue">Al guardar te damos un link y un QR para compartir con tu cliente.</p>
+    <p>Completa los datos y te damos un link y un QR para que tu cliente pague desde su celular.</p>
   </div>
+</div>
 
-  <form method="POST" novalidate>
-    {% csrf_token %}
+<div class="dos-columnas-form">
+  <section class="hoja">
+    <form method="POST" novalidate>
+      {% csrf_token %}
 
-    {% for error in form.non_field_errors %}<p class="form-message error">{{ error }}</p>{% endfor %}
+      {% for error in form.non_field_errors %}<p class="form-message error">{{ error }}</p>{% endfor %}
 
-    {% for campo in form %}
-      <div class="form-group">
-        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
-        {{ campo }}
-        {% if campo.help_text %}<span class="ayuda">{{ campo.help_text }}</span>{% endif %}
-        {% for error in campo.errors %}<span class="error-message">{{ error }}</span>{% endfor %}
-      </div>
-    {% endfor %}
+      {% for campo in form %}
+        <div class="form-group">
+          <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+          {{ campo }}
+          {% if campo.name == 'descripcion' %}<span class="ayuda">Tu cliente lo verá al pagar. Ej: «Torta tres leches 2 kg» o «Clase de yoga 4 sesiones».</span>{% endif %}
+          {% if campo.name == 'moneda' %}<span class="ayuda">Si eliges dólares, el cliente paga en pesos con el dólar del día (o en cripto).</span>{% endif %}
+          {% if campo.help_text %}<span class="ayuda">{{ campo.help_text }}</span>{% endif %}
+          {% for error in campo.errors %}<span class="error-message">{{ error }}</span>{% endfor %}
+        </div>
+      {% endfor %}
 
-    <button type="submit" class="boton cobre ancho">Crear link de pago</button>
-  </form>
-</section>
+      <button type="submit" class="boton cobre ancho grande">Crear link de pago</button>
+    </form>
+  </section>
+
+  <aside class="hoja" aria-label="Cálculo del cobro">
+    <h2>Lo que vas a recibir</h2>
+    <div class="calculo" data-calculo data-comision="{{ novapay_comision }}">
+      <div class="renglon"><span>Tu cliente paga</span><span data-calculo-total>—</span></div>
+      <div class="renglon"><span>Comisión NovaPay ({{ novapay_comision }}%)</span><span data-calculo-comision>—</span></div>
+      <div class="renglon total"><span>Recibes</span><span data-calculo-recibes>—</span></div>
+    </div>
+    <p class="ayuda">La comisión se descuenta solo si el pago se aprueba.</p>
+    <h3 class="subtitulo">Después de crearlo</h3>
+    <ol class="pasos-cortos">
+      <li>Copia el link o descarga el QR.</li>
+      <li>Envíalo por WhatsApp, correo o muéstralo en tu local.</li>
+      <li>Cuando tu cliente pague, lo verás en <b>Pagos</b> como «Aprobada».</li>
+    </ol>
+  </aside>
+</div>
 {% endblock %}

@@ -42,7 +42,23 @@
       </table>
     </div>
   {% else %}
-    <p class="tenue">No hay pagos para mostrar.</p>
+    <div class="vacio-caja">
+      <b>No hay pagos para mostrar</b>
+      <span>{% if estado_actual %}Prueba con otro filtro.{% else %}Cuando un cliente pague uno de tus cobros, aparecerá aquí.{% endif %}</span>
+    </div>
   {% endif %}
+
+  <div class="preguntas">
+    <details>
+      <summary>¿Qué significa cada estado?</summary>
+      <dl class="leyenda">
+        <dt><span class="estado pendiente">Pendiente</span></dt><dd>El cliente todavía no termina de pagar o el medio de pago aún no confirma.</dd>
+        <dt><span class="estado aprobada">Aprobada</span></dt><dd>Pago confirmado. Lo de la columna «Para ti» se suma a tu próxima liquidación.</dd>
+        <dt><span class="estado rechazada">Rechazada</span> <span class="estado anulada">Anulada</span></dt><dd>El pago no se hizo. No se cobró nada al cliente ni a ti.</dd>
+        <dt><span class="estado reembolsada">Reembolsada</span></dt><dd>Le devolvimos el dinero al cliente.</dd>
+        <dt><span class="estado revision">En revisión</span></dt><dd>NovaPay está revisando algo del pago antes de liquidarlo. No tienes que hacer nada.</dd>
+      </dl>
+    </details>
+  </div>
 </section>
 {% endblock %}
