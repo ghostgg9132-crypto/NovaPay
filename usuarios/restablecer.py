@@ -13,6 +13,7 @@ from . import verificacion
 class PedirRestablecimiento(auth_views.PasswordResetView):
     template_name = 'registration/restablecer_pedir.html'
     email_template_name = 'registration/restablecer_correo.txt'
+    html_email_template_name = 'correo/restablecer.html'
     subject_template_name = 'registration/restablecer_asunto.txt'
     success_url = reverse_lazy('password_reset_done')
 
@@ -42,6 +43,7 @@ class NuevaContrasena(auth_views.PasswordResetConfirmView):
         from django.core.cache import cache
         from .views import _clave_intentos
         cache.delete(_clave_intentos(form.user.email))
+        verificacion.avisar_contrasena_cambiada(form.user)
         return respuesta
 
 

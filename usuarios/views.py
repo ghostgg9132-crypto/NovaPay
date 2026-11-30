@@ -75,7 +75,7 @@ def registro_directo(request):
 
         if form.is_valid():
             usuario = form.save()
-            transaction.on_commit(lambda: verificacion.avisar_administradores(usuario.pk))
+            transaction.on_commit(lambda: verificacion.cuenta_creada(usuario.pk))
             login(request, usuario, backend='django.contrib.auth.backends.ModelBackend')
             messages.success(
                 request,
