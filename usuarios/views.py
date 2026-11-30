@@ -23,7 +23,7 @@ from django.conf import settings
 from django.db import transaction
 
 from pagos import proveedores
-from pagos.models import EnlacePago, Transaccion
+from pagos.models import EnlacePago, Transaccion, comision_texto
 from pagos.servicios import saldo_por_liquidar
 
 
@@ -281,7 +281,7 @@ def panel(request):
             .values('moneda').annotate(total=Sum('monto_comercio'))
         ),
 
-        'comision_porcentaje': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.'),
+        'comision_porcentaje': comision_texto(),
 
         'proveedores_activos': proveedores.disponibles(),
 
@@ -291,8 +291,93 @@ def panel(request):
 
         'ultimas_transacciones': transacciones.select_related('enlace').order_by('-creado')[:6],
     }
+    contexto.update(_monedas_y_medios(usuario, transacciones, aprobadas))
 
     return render(request, 'panel.html', contexto)
+
+
+CLAVE_DOLAR_FALLO = 'novapay:dolar:fallo'
+
+
+def _dolar_del_dia():
+    """Dólar de referencia (en caché 1 hora). Si el servicio no responde, no se reintenta por 5 minutos."""
+    from pagos.views import obtener_dolar
+    if cache.get(CLAVE_DOLAR_FALLO):
+        return None, None
+    try:
+        return obtener_dolar()
+    except Exception:
+        cache.set(CLAVE_DOLAR_FALLO, 1, 300)
+        return None, None
+
+
+def _destino_abono(usuario, moneda):
+    """A dónde se transfiere lo vendido en esa moneda (misma regla que Usuario.datos_abono)."""
+    if moneda != 'USDT' and usuario.tiene_cuenta_bancaria:
+        return {
+            'tipo': 'banco',
+            'texto': f'{usuario.get_banco_display()} · {usuario.get_tipo_cuenta_display()} '
+                     f'terminada en {usuario.numero_cuenta[-4:]}',
+        }
+    if usuario.tiene_billetera:
+        direccion = usuario.billetera_cripto
+        return {
+            'tipo': 'billetera',
+            'texto': f'{usuario.get_red_cripto_display()} {direccion[:6]}…{direccion[-4:]}, '
+                     f'recibes el equivalente en {usuario.criptomoneda_preferida}',
+        }
+    return None
+
+
+def _monedas_y_medios(usuario, transacciones, aprobadas):
+    """Cambio de divisas, cómo pagan los clientes y en qué moneda recibe el comercio."""
+    from pagos.models import EnlacePago
+
+    tasa, fecha_tasa = _dolar_del_dia()
+    if fecha_tasa and len(str(fecha_tasa)) >= 10 and str(fecha_tasa)[4] == '-':   # «2026-11-30T03:00…» → 30/11/2026
+        anio, mes, dia = str(fecha_tasa)[:10].split('-')
+        fecha_tasa = f'{dia}/{mes}/{anio}'
+
+    # Cómo pagan sus clientes: pagos aprobados por medio de pago
+    conteo = {}
+    for fila in aprobadas.values('proveedor', 'metodo', 'moneda_cobro').annotate(cantidad=Count('id')):
+        proveedor = proveedores.obtener_cualquiera(fila['proveedor'])
+        nombre = proveedor.nombre if proveedor else (
+            dict(Transaccion.Metodos.choices).get(fila['metodo']) or 'Otro medio')
+        medio = conteo.setdefault(nombre, {'nombre': nombre, 'cantidad': 0, 'monedas': set()})
+        medio['cantidad'] += fila['cantidad']
+        medio['monedas'].add(fila['moneda_cobro'] or 'CLP')
+    total = sum(m['cantidad'] for m in conteo.values())
+    medios_uso = sorted(conteo.values(), key=lambda m: -m['cantidad'])
+    for medio in medios_uso:
+        medio['porcentaje'] = round(medio['cantidad'] * 100 / total)
+        medio['ancho'] = max(2, medio['porcentaje'])
+        medio['monedas'] = ', '.join(sorted(medio['monedas']))
+
+    # Medios que sus clientes pueden usar hoy, según la moneda en que se paga
+    medios_pesos, medios_cripto = [], []
+    for proveedor in proveedores.disponibles():
+        item = {'nombre': proveedor.nombre, 'descripcion': proveedor.descripcion, 'moneda': proveedor.moneda_cobro}
+        (medios_pesos if proveedor.moneda_cobro == 'CLP' else medios_cripto).append(item)
+
+    monedas = dict(EnlacePago.Monedas.choices)
+    recepcion = [
+        {'moneda': codigo, 'nombre': monedas[codigo], 'destino': _destino_abono(usuario, codigo)}
+        for codigo in ('CLP', 'USD')
+    ]
+
+    return {
+        'dolar_tasa': tasa,
+        'dolar_fecha': fecha_tasa,
+        'medios_uso': medios_uso,
+        'medios_uso_total': total,
+        'medios_pesos': medios_pesos,
+        'medios_cripto': medios_cripto,
+        'conversiones': transacciones.exclude(tasa_cambio=None).exclude(monto_cobrado=None)
+                                     .select_related('enlace').order_by('-creado')[:4],
+        'recepcion': recepcion,
+        'modalidad_recepcion': usuario.get_modalidad_liquidacion_display(),
+    }
 
 
 @login_required
@@ -325,7 +410,7 @@ def preferencias_liquidacion(request):
     return render(
         request,
         'usuarios/preferencias_liquidacion.html',
-        {'form': form, 'comision': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.')}
+        {'form': form, 'comision': comision_texto()}
     )
 
 
@@ -413,7 +498,7 @@ def admin_panel(request):
         'saldo_por_comercio': saldo_por_comercio,
         'ultimas_transacciones': Transaccion.objects.select_related('enlace__comercio').order_by('-creado')[:15],
         'proveedores': [(p, proveedores.obtener(p.clave) is not None) for p in proveedores.todos() if p.clave != 'simulador'],
-        'comision_porcentaje': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.'),
+        'comision_porcentaje': comision_texto(),
     }
     from .tablero import datos_tablero
     contexto.update(datos_tablero())
