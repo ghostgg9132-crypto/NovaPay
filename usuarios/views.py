@@ -384,18 +384,19 @@ def admin_panel(request):
 
     tareas = [
         {'cantidad': len(comercios_pendientes), 'titulo': 'Comercios por aprobar',
-         'texto': 'Revisa sus datos y apruébalos para que puedan cobrar.', 'ancla': '#por-aprobar'},
+         'texto': 'Revisa sus datos y apruébalos para que puedan cobrar.', 'ancla': '#por-aprobar', 'icono': 'usuario', 'accion': 'Revisar comercios'},
         {'cantidad': len(pagos_en_revision), 'titulo': 'Pagos en revisión',
-         'texto': 'Pagos con algo raro: monto distinto, pago tardío o duplicado.', 'ancla': '#revision'},
+         'texto': 'Pagos con algo raro: monto distinto, pago tardío o duplicado.', 'ancla': '#revision', 'icono': 'revision', 'accion': 'Revisar pagos'},
         {'cantidad': len(liquidaciones_pendientes), 'titulo': 'Transferencias por hacer',
-         'texto': 'Liquidaciones generadas que falta transferir al comercio.', 'ancla': '#por-transferir'},
+         'texto': 'Liquidaciones generadas que falta transferir al comercio.', 'ancla': '#por-transferir', 'icono': 'transferir', 'accion': 'Transferir'},
         {'cantidad': len(saldo_por_comercio), 'titulo': 'Saldos por liquidar',
-         'texto': 'Comercios con pagos aprobados que aún no se liquidan.', 'ancla': '#por-liquidar'},
+         'texto': 'Comercios con pagos aprobados que aún no se liquidan.', 'ancla': '#por-liquidar', 'icono': 'dinero', 'accion': 'Liquidar'},
     ]
 
     contexto = {
         'tareas': tareas,
         'tareas_total': sum(t['cantidad'] for t in tareas) + reembolsos_en_proceso,
+        'pendientes_dinero': len(liquidaciones_pendientes) + len(saldo_por_comercio),
         'comercios': listado[:50],
         'busqueda': busqueda,
         'filtro': filtro,
@@ -414,6 +415,8 @@ def admin_panel(request):
         'proveedores': [(p, proveedores.obtener(p.clave) is not None) for p in proveedores.todos() if p.clave != 'simulador'],
         'comision_porcentaje': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.'),
     }
+    from .tablero import datos_tablero
+    contexto.update(datos_tablero())
 
     return render(request, 'admin_panel.html', contexto)
 
