@@ -115,7 +115,42 @@ minutos; un pago que llegue tarde se acredita igual durante 2 días.
 Los reembolsos se hacen a mano desde la billetera y se confirman en
 /admin → Transacciones → "Confirmar reembolso".
 
-Los cobros en CLP se convierten a USDT con el dólar del día (1 USDT ≈ 1 USD).
+**USDT y USDC por Polygon y BNB Smart Chain (BEP-20).** Funciona igual que
+TRON (monto único por cobro, el dinero llega directo, sin comisión de
+intermediario), pero con comisiones de red de centavos. Una sola dirección
+pública `0x...` de una billetera propia (MetaMask, Trust Wallet, Ledger…)
+sirve para las dos redes: ponla en `CRIPTO_EVM_DIRECCION`. No uses una
+dirección de depósito de un exchange. Con `CRIPTO_EVM_REDES` y
+`CRIPTO_EVM_TOKENS` eliges qué medios se muestran (por defecto
+`polygon,bsc` y `USDT,USDC`). NovaPay lee la blockchain con nodos públicos
+gratuitos y solo acepta bloques "finalized" (no se pueden revertir); si
+quieres un nodo propio o con clave (Alchemy, Ankr, dRPC), ponlo en
+`CRIPTO_RPC_POLYGON` / `CRIPTO_RPC_BSC`. Quien paga necesita un poco de POL
+(Polygon) o BNB (BSC) para la comisión de la red. Una transferencia que no
+calza con ningún cobro queda registrada en /admin → Eventos de pago
+(`cripto_sin_cobro`).
+
+**Bitcoin a billetera propia (sin nodo ni intermediario).** NovaPay guarda
+solo la **clave pública extendida zpub** de una billetera SegWit nativa
+(Sparrow, Electrum, BlueWallet, Ledger/Trezor con Sparrow…) en
+`BITCOIN_ZPUB`. Con ella genera una dirección `bc1q…` nueva para cada cobro,
+pero no puede gastar nada. El pago se lee en mempool.space y se aprueba con
+`BITCOIN_CONFIRMACIONES` confirmaciones (1 por defecto, unos 10–30 minutos).
+El precio del BTC se fija por `BITCOIN_MINUTOS_PARA_PAGAR` (30 por defecto);
+un pago incompleto o confirmado mucho después del plazo queda en revisión:
+si aceptas el precio, usa "Marcar como revisada" y se aprueba solo.
+Monto mínimo: `NOVAPAY_MONTO_MINIMO_BTC_USD` (5 USD).
+Importante: como cada cobro usa una dirección nueva, sube el **gap limit**
+de tu billetera (Sparrow: Settings → Advanced → Gap limit; Electrum:
+`wallet.change_gap_limit(1000)` en la consola) para que vea todos los pagos.
+Lightning no está incluido: requiere un nodo propio que no cabe en el VPS
+actual (KVM 1).
+
+Los cobros en CLP se convierten a USDT/USDC con el dólar del día (1 USDT ≈ 1 USD)
+y a BTC con el precio del momento.
+
+Para revisar que todo quedó bien configurado:
+`sudo -u novapay venv/bin/python manage.py verificar_proveedores`.
 
 ## Pasar a cobrar dinero real
 
