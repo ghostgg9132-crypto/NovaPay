@@ -417,6 +417,7 @@ def admin_panel(request):
     }
     from .tablero import datos_tablero
     contexto.update(datos_tablero())
+    contexto['enlace_por_aprobar'] = '#por-aprobar'
 
     return render(request, 'admin_panel.html', contexto)
 

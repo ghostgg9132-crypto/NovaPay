@@ -80,6 +80,34 @@ def _serie_diaria(filas, moneda, dias):
     }
 
 
+def tareas_registros():
+    """Pendientes del panel de administrador (Django), con enlace a la lista ya filtrada."""
+    from django.urls import reverse
+    from pagos.models import EventoPago, Liquidacion
+    from .models import Usuario
+
+    def lista(modelo, filtro):
+        return reverse(f'admin:{modelo}_changelist') + filtro
+
+    return [
+        {'cantidad': Usuario.objects.filter(rol='comercio', aprobado=False, is_active=True).count(),
+         'titulo': 'Comercios por aprobar', 'texto': 'Usa la acción «Aprobar comercios».',
+         'icono': 'usuario', 'accion': 'Ver comercios', 'ancla': lista('usuarios_usuario', '?aprobado__exact=0&rol__exact=comercio')},
+        {'cantidad': Transaccion.objects.filter(requiere_revision=True).count(),
+         'titulo': 'Pagos en revisión', 'texto': 'Ábrelos, resuelve y usa «Marcar como revisada».',
+         'icono': 'revision', 'accion': 'Ver pagos', 'ancla': lista('pagos_transaccion', '?requiere_revision__exact=1')},
+        {'cantidad': Transaccion.objects.filter(reembolso_en_proceso=True).count(),
+         'titulo': 'Reembolsos sin confirmar', 'texto': 'Verifica en el proveedor y usa «Confirmar reembolso».',
+         'icono': 'transferir', 'accion': 'Ver reembolsos', 'ancla': lista('pagos_transaccion', '?reembolso_en_proceso__exact=1')},
+        {'cantidad': Liquidacion.objects.filter(estado=Liquidacion.Estados.PENDIENTE).count(),
+         'titulo': 'Liquidaciones por transferir', 'texto': 'Transfiere y usa «Marcar como transferida».',
+         'icono': 'dinero', 'accion': 'Ver liquidaciones', 'ancla': lista('pagos_liquidacion', '?estado__exact=pendiente')},
+        {'cantidad': EventoPago.objects.filter(tipo__in=['usdt_sin_cobro', 'cripto_sin_cobro']).count(),
+         'titulo': 'Cripto sin cobro asociado', 'texto': 'Transferencias que no calzan con ningún cobro.',
+         'icono': 'alerta', 'accion': 'Ver eventos', 'ancla': lista('pagos_eventopago', '?tipo__in=usdt_sin_cobro,cripto_sin_cobro')},
+    ]
+
+
 def datos_tablero():
     ahora = timezone.now()
     tz = timezone.get_current_timezone()
@@ -168,7 +196,13 @@ def datos_tablero():
         t['nombre'] = t['enlace__comercio__nombre_comercio'] or t['enlace__comercio__email']
         t['ancho'] = max(round(float(t['total']) * 100 / float(maximo_top)), 2)
 
+    from .models import Usuario
+    comercios = Usuario.objects.filter(rol='comercio')
+
     return {
+        'total_comercios': comercios.count(),
+        'comercios_activos': comercios.filter(aprobado=True, is_active=True).count(),
+        'comercios_por_aprobar': comercios.filter(aprobado=False, is_active=True).count(),
         'series': series,
         'indicadores': indicadores,
         'estados': estados,
