@@ -106,6 +106,132 @@
   </ol>
 </section>
 
+<section class="monedas-panel" id="monedas" aria-labelledby="titulo-monedas">
+  <div class="bloque-cab">
+    <h2 id="titulo-monedas">Monedas y medios de pago</h2>
+    <p class="tenue">Cómo te pagan tus clientes, el cambio de divisas y en qué moneda recibes tu dinero.</p>
+  </div>
+
+  <div class="rejilla-dos">
+    <article class="tarjeta resaltada" aria-labelledby="titulo-divisas">
+      <div class="tarjeta-cab">
+        <div>
+          <h2 id="titulo-divisas">{% include "_icono.html" with nombre="transferir" %} Cambio de divisas</h2>
+          <p class="tenue">Dólar (USD) ↔ peso chileno (CLP)</p>
+        </div>
+      </div>
+      {% if dolar_tasa %}
+        <div class="dolar-hoy">
+          <small>Dólar de referencia{% if dolar_fecha %} del {{ dolar_fecha }}{% endif %}</small>
+          <strong class="mono">1 USD = ${{ dolar_tasa|floatformat:"2g" }} CLP</strong>
+          <span>Fuente: Mindicador.cl · se actualiza cada hora</span>
+        </div>
+      {% else %}
+        <div class="dolar-hoy">
+          <small>Dólar de referencia</small>
+          <strong>No disponible ahora</strong>
+          <span>Se usa el dólar del día al momento de cada pago.</span>
+        </div>
+      {% endif %}
+      <ul class="reglas-cambio">
+        <li><b>Cobras en dólares y te pagan con tarjeta o transferencia</b><span>Le cobramos a tu cliente el equivalente en pesos con el dólar del día.</span></li>
+        <li><b>Cobras en pesos y te pagan con USDT o USDC</b><span>Le cobramos el equivalente en dólares digitales (1 USDT ≈ 1 USD).</span></li>
+        <li><b>Te pagan con Bitcoin</b><span>Se cobra en BTC al precio del momento del pago.</span></li>
+        <li><b>Tú recibes la moneda en que creaste el cobro</b><span>Si cobras en pesos, recibes pesos; si cobras en dólares, recibes dólares. Tus saldos no se mezclan.</span></li>
+      </ul>
+      {% if conversiones %}
+        <div>
+          <h3 class="subtitulo">Tus últimos pagos con cambio de moneda</h3>
+          <ul class="lista-conversiones">
+            {% for t in conversiones %}
+              <li>
+                <span><b class="mono">{{ t.monto|floatformat:"-2g" }} {{ t.moneda }}</b> → pagó <b class="mono">{{ t.monto_cobrado_texto }}</b></span>
+                <small>{{ t.nombre_proveedor }} · dólar ${{ t.tasa_cambio|floatformat:"2g" }} · {{ t.creado|date:"d/m/Y" }}</small>
+              </li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      <a class="tarea-accion" href="{% url 'conversion_moneda' %}">Calcular un monto en USD o CLP {% include "_icono.html" with nombre="flecha" %}</a>
+    </article>
+
+    <article class="tarjeta" aria-labelledby="titulo-recibes">
+      <div class="tarjeta-cab">
+        <div>
+          <h2 id="titulo-recibes">{% include "_icono.html" with nombre="dinero" %} Qué recibes y dónde</h2>
+          <p class="tenue">Forma de recibir elegida: <b>{{ modalidad_recepcion }}</b></p>
+        </div>
+      </div>
+      <ul class="lista-recepcion">
+        {% for r in recepcion %}
+          <li>
+            <span class="moneda-chip mono">{{ r.moneda }}</span>
+            <div>
+              <b>Lo que vendes en {{ r.nombre|lower }}</b>
+              {% if r.destino %}
+                {% if r.destino.tipo == 'banco' %}
+                  <span>Te lo transferimos en {% if r.moneda == 'CLP' %}pesos chilenos{% else %}dólares{% endif %} a tu cuenta: {{ r.destino.texto }}</span>
+                {% else %}
+                  <span>Te lo enviamos a tu billetera: {{ r.destino.texto }}</span>
+                {% endif %}
+              {% else %}
+                <span>Aún no nos dices dónde transferirte.</span>
+              {% endif %}
+            </div>
+            {% if r.destino %}<span class="estado aprobada">Listo</span>{% else %}<a class="boton chico" href="{% url 'preferencias_liquidacion' %}">Agregar</a>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+      <p class="ayuda">Al crear un cobro eliges si es en pesos (CLP) o en dólares (USD). Siempre descontamos la comisión de {{ comision_porcentaje }}% en esa misma moneda.</p>
+      <a class="tarea-accion" href="{% url 'preferencias_liquidacion' %}">Cambiar cómo recibo mi dinero {% include "_icono.html" with nombre="flecha" %}</a>
+    </article>
+  </div>
+
+  <article class="tarjeta mt" aria-labelledby="titulo-medios">
+    <div class="tarjeta-cab">
+      <div>
+        <h2 id="titulo-medios">{% include "_icono.html" with nombre="pagos" %} Cómo te pagan tus clientes</h2>
+        <p class="tenue">Qué medio de pago usa cada persona y con qué medios te pueden pagar hoy.</p>
+      </div>
+    </div>
+    <div class="rejilla-dos interna">
+      <div>
+        <h3 class="subtitulo">Medios que usaron tus clientes</h3>
+        {% if medios_uso %}
+          <ul class="barras-lista">
+            {% for m in medios_uso %}
+              <li>
+                <span class="barras-nombre">{{ m.nombre }} <small class="tenue">· pagaron en {{ m.monedas }}</small></span>
+                <svg class="barra-h" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect class="barra-h-fondo" x="0" y="0" width="100" height="10"/><rect class="barra-h-valor" x="0" y="0" width="{{ m.ancho }}" height="10"/></svg>
+                <span class="barras-valor mono">{{ m.cantidad }} pago{{ m.cantidad|pluralize }} · {{ m.porcentaje }}%</span>
+              </li>
+            {% endfor %}
+          </ul>
+          <p class="ayuda">{{ medios_uso_total }} pago{{ medios_uso_total|pluralize }} aprobado{{ medios_uso_total|pluralize }} en total. El medio de cada pago aparece en la columna «Cómo pagó» de <a class="enlace" href="{% url 'mis_transacciones' %}">Pagos</a>.</p>
+        {% else %}
+          <div class="vacio-caja"><b>Aún no hay pagos aprobados</b><span>Aquí verás qué medio de pago usa cada cliente: tarjeta, transferencia o cripto.</span></div>
+        {% endif %}
+      </div>
+      <div>
+        <h3 class="subtitulo">Con qué te pueden pagar</h3>
+        <div class="grupo-medios">
+          <b>Pagos en pesos chilenos (CLP)</b>
+          {% if medios_pesos %}
+            <ul>{% for p in medios_pesos %}<li><span>{{ p.nombre }}</span><small>{{ p.descripcion }}</small></li>{% endfor %}</ul>
+          {% else %}<p class="tenue">Por ahora no hay medios en pesos activos.</p>{% endif %}
+        </div>
+        <div class="grupo-medios">
+          <b>Pagos en criptomonedas (dólares digitales y Bitcoin)</b>
+          {% if medios_cripto %}
+            <ul>{% for p in medios_cripto %}<li><span>{{ p.nombre }} <span class="moneda-chip mono">{{ p.moneda }}</span></span><small>{{ p.descripcion }}</small></li>{% endfor %}</ul>
+          {% else %}<p class="tenue">Por ahora no hay medios cripto activos.</p>{% endif %}
+        </div>
+        <a class="tarea-accion" href="{% url 'mis_proveedores' %}">Ver todos los medios de pago {% include "_icono.html" with nombre="flecha" %}</a>
+      </div>
+    </div>
+  </article>
+</section>
+
 <section class="hoja">
   <div class="fila">
     <h2>Últimos cobros</h2>
@@ -152,7 +278,7 @@
             <td><a class="enlace" href="{% url 'detalle_transaccion' t.codigo %}">{{ t.creado|date:"d/m H:i" }}</a></td>
             <td>{{ t.enlace.descripcion }}</td>
             <td>{{ t.nombre_proveedor|default:"—" }}</td>
-            <td class="monto">{{ t.monto }} {{ t.moneda }}</td>
+            <td class="monto">{{ t.monto }} {{ t.moneda }}{% if t.monto_cobrado and t.moneda_cobro != t.moneda %}<small class="pago-real">pagó {{ t.monto_cobrado_texto }}</small>{% endif %}</td>
             <td class="monto">{{ t.monto_comercio }} {{ t.moneda }}</td>
             <td><span class="estado {{ t.estado }}">{{ t.get_estado_display }}</span></td>
           </tr>
