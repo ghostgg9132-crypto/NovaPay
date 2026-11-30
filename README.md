@@ -131,6 +131,7 @@ NOVAPAY_EMAIL_RESPONDER_A=<tu correo de soporte>
 
 4. `systemctl restart novapay` y prueba:
    `sudo -u novapay venv/bin/python manage.py probar_correo tu@correo.cl`
+   (con `--todos` llega una muestra de cada correo de cuentas, sin crear nada en la base de datos).
 
 Con el correo configurado se activan solos el **código de verificación** al
 registrarse y la **recuperación de contraseña** por correo.
