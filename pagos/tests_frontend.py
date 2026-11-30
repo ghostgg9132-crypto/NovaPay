@@ -142,6 +142,30 @@ class TableroTests(TestCase):
             self.assertNotRegex(rect, r'(x|y|width|height)="[^"]*,', rect)
 
 
+class TableroAdministradorDjangoTests(TestCase):
+
+    def test_inicio_del_admin_con_tablero_y_pendientes(self):
+        admin = Usuario.objects.create_superuser(email='a@x.cl', password='x')
+        Usuario.objects.create_user(email='n@x.cl', password='x', nombre_comercio='Nuevo')
+        self.client.force_login(admin)
+        r = self.client.get(reverse('admin:index'))
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn('Ingresos por día', html)
+        self.assertIn('Pendientes', html)
+        self.assertIn('1 asunto por revisar', html)
+        self.assertIn(reverse('admin:usuarios_usuario_changelist') + '?aprobado__exact=0', html)
+        self.assertIn('admin_novapay.css', html)
+        # Los registros de siempre siguen debajo del tablero
+        self.assertIn('Transacciones', html)
+
+    def test_comercio_no_ve_el_admin(self):
+        comercio = Usuario.objects.create_user(email='c@x.cl', password='x', aprobado=True)
+        self.client.force_login(comercio)
+        r = self.client.get(reverse('admin:index'))
+        self.assertEqual(r.status_code, 302)
+
+
 class ErroresTests(TestCase):
 
     @override_settings(DEBUG=False)

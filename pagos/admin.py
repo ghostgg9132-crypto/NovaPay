@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import admin, messages
 from django.utils import timezone
 
@@ -8,6 +9,27 @@ from .models import CuentaMercadoPago, DireccionBitcoin, EnlacePago, EventoPago,
 admin.site.site_header = 'NovaPay'
 admin.site.site_title = 'NovaPay'
 admin.site.index_title = 'Panel de administrador'
+
+# El inicio del administrador muestra el mismo tablero de seguimiento que el panel de operación
+_indice_original = admin.site.index
+
+
+def _indice_con_tablero(request, extra_context=None):
+    from usuarios.tablero import datos_tablero, tareas_registros
+    from django.urls import reverse
+    contexto = datos_tablero()
+    tareas = tareas_registros()
+    contexto.update({
+        'tareas_registros': tareas,
+        'tareas_registros_total': sum(t['cantidad'] for t in tareas),
+        'enlace_por_aprobar': reverse('admin:usuarios_usuario_changelist') + '?aprobado__exact=0&rol__exact=comercio',
+        'comision_porcentaje': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.'),
+    })
+    contexto.update(extra_context or {})
+    return _indice_original(request, extra_context=contexto)
+
+
+admin.site.index = _indice_con_tablero
 
 
 @admin.register(EnlacePago)
