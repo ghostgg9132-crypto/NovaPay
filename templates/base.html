@@ -25,10 +25,14 @@
             <a href="{% url 'mis_proveedores' %}"{% if actual == 'mis_proveedores' %} aria-current="page"{% endif %}>Medios de pago</a>
           {% else %}
             <a href="{% url 'admin_panel' %}"{% if actual == 'admin_panel' %} aria-current="page"{% endif %}>Administración</a>
-            {% if user.is_staff %}<a href="{% url 'admin:index' %}">Registros</a>{% endif %}
           {% endif %}
           <span class="separador" aria-hidden="true"></span>
-          <span class="usuario">{{ user.nombre_comercio|default:user.email }}</span>
+          {% if user.is_staff %}
+            {# Acceso discreto al administrador de Django: solo lo ven las cuentas de administrador #}
+            <a class="usuario usuario-admin" href="{% url 'admin:index' %}" data-ayuda="Panel de administrador" aria-label="{{ user.email }}: ir al panel de administrador">{{ user.email }}</a>
+          {% else %}
+            <span class="usuario">{{ user.nombre_comercio|default:user.email }}</span>
+          {% endif %}
           <form method="POST" action="{% url 'logout' %}" class="logout-form">
             {% csrf_token %}
             <button type="submit" class="link-button">Salir</button>

@@ -9,7 +9,6 @@
     <h1>{% if tareas_total %}Tienes {{ tareas_total }} tarea{{ tareas_total|pluralize }} pendiente{{ tareas_total|pluralize }}{% else %}Todo al día{% endif %}</h1>
     <p>Empieza por las tareas de abajo. Cada una te lleva a la sección donde se resuelve.</p>
   </div>
-  {% if request.user.is_staff %}<a class="boton borde" href="{% url 'admin:index' %}">Registros detallados</a>{% endif %}
 </div>
 
 <nav class="pestanas" aria-label="Secciones del panel">
@@ -32,7 +31,7 @@
 </section>
 {% if reembolsos_en_proceso or usdt_sin_cobro %}
   <p class="aviso alerta mensajes">
-    {% if reembolsos_en_proceso %}{{ reembolsos_en_proceso }} reembolso{{ reembolsos_en_proceso|pluralize }} quedó sin respuesta del proveedor: confírmalo en su panel y luego en «Registros detallados → Transacciones».{% endif %}
+    {% if reembolsos_en_proceso %}{{ reembolsos_en_proceso }} reembolso{{ reembolsos_en_proceso|pluralize }} quedó sin respuesta del proveedor: confírmalo en su panel y luego en el panel de administrador (tu correo, arriba a la derecha) → Transacciones.{% endif %}
     {% if usdt_sin_cobro %} Hay {{ usdt_sin_cobro }} transferencia{{ usdt_sin_cobro|pluralize }} cripto que no calza con ningún cobro (ver «Eventos de pago»).{% endif %}
   </p>
 {% endif %}
@@ -72,7 +71,7 @@
 <section class="hoja" id="revision">
   <div>
     <h2>Pagos en revisión</h2>
-    <p class="tenue">Estos pagos no se liquidan hasta que los revises. Ábrelos en «Registros detallados», resuelve con el proveedor y usa la acción «Marcar como revisada».</p>
+    <p class="tenue">Estos pagos no se liquidan hasta que los revises. Haz clic en la fecha para abrir el pago, resuelve con el proveedor y usa la acción «Marcar como revisada».</p>
   </div>
   <div class="table-container">
     <table>
