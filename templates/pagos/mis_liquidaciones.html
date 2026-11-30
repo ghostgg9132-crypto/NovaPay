@@ -3,50 +3,54 @@
 {% block title %}Liquidaciones | NovaPay{% endblock %}
 
 {% block content %}
-<section class="payment-container">
-    <h1>Liquidaciones</h1>
-    <p>Lo que NovaPay te transfiere por tus pagos aprobados, ya descontada la comisión.</p>
+<div class="encabezado">
+  <div>
+    <span class="volanta">Liquidaciones</span>
+    <h1>Lo que te transferimos</h1>
+    <p>Tus pagos aprobados, ya descontada la comisión, agrupados en transferencias.</p>
+  </div>
+</div>
 
-    {% if datos_abono %}
-        <div class="panel-notice">
-            <strong>Te transferimos a:</strong>
-            <pre class="datos-abono">{{ datos_abono }}</pre>
-            <a href="{% url 'preferencias_liquidacion' %}">Cambiar mis datos de abono</a>
-        </div>
-    {% else %}
-        <p class="form-message warning">Ingresa tu cuenta bancaria o billetera para que podamos transferirte.
-            <a href="{% url 'preferencias_liquidacion' %}">Ingresar datos de abono</a></p>
-    {% endif %}
+<section class="cifras" aria-label="Saldo por liquidar">
+  {% for moneda, monto in saldo %}
+    <div class="cifra destacada"><small>Por transferirte ({{ moneda }})</small><strong>{{ monto|floatformat:"2g" }}</strong><span>Se incluye en la próxima liquidación</span></div>
+  {% empty %}
+    <div class="cifra"><small>Por transferirte</small><strong>0</strong><span>No tienes saldo pendiente</span></div>
+  {% endfor %}
+</section>
 
-    <h2>Saldo por liquidar</h2>
-    {% for moneda, monto in saldo %}
-        <div class="payment-amount"><h1>{{ monto|floatformat:"2g" }} {{ moneda }}</h1></div>
-    {% empty %}
-        <p class="panel-notice">No tienes saldo pendiente por liquidar.</p>
-    {% endfor %}
+<section class="hoja">
+  <h2>Dónde te transferimos</h2>
+  {% if datos_abono %}
+    <pre class="datos-abono">{{ datos_abono }}</pre>
+    <a class="enlace" href="{% url 'preferencias_liquidacion' %}">Cambiar mis datos de abono</a>
+  {% else %}
+    <p class="form-message warning">Ingresa tu cuenta bancaria o billetera para que podamos transferirte.
+      <a href="{% url 'preferencias_liquidacion' %}">Ingresar datos de abono</a></p>
+  {% endif %}
+</section>
 
-    <h2>Historial</h2>
-    {% if liquidaciones %}
-        <div class="table-container">
-            <table>
-                <thead><tr><th>Fecha</th><th>Monto</th><th>Pagos</th><th>Estado</th><th>Transferencia</th></tr></thead>
-                <tbody>
-                {% for l in liquidaciones %}
-                    <tr>
-                        <td>{{ l.creado|date:"d/m/Y" }}</td>
-                        <td>{{ l.monto }} {{ l.moneda }}</td>
-                        <td>{{ l.transacciones.count }}</td>
-                        <td><span class="estado {{ l.estado }}">{{ l.get_estado_display }}</span></td>
-                        <td>{{ l.referencia_transferencia|default:"—" }}{% if l.pagada_en %} · {{ l.pagada_en|date:"d/m/Y" }}{% endif %}</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% else %}
-        <p>Aún no hay liquidaciones.</p>
-    {% endif %}
-
-    <a href="{% url 'panel' %}">Volver al panel</a>
+<section class="hoja">
+  <h2>Historial</h2>
+  {% if liquidaciones %}
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Fecha</th><th>Monto</th><th>Pagos</th><th>Estado</th><th>Transferencia</th></tr></thead>
+        <tbody>
+        {% for l in liquidaciones %}
+          <tr>
+            <td>{{ l.creado|date:"d/m/Y" }}</td>
+            <td class="monto">{{ l.monto }} {{ l.moneda }}</td>
+            <td>{{ l.transacciones.count }}</td>
+            <td><span class="estado {{ l.estado }}">{{ l.get_estado_display }}</span></td>
+            <td><span class="mono">{{ l.referencia_transferencia|default:"—" }}</span>{% if l.pagada_en %} · {{ l.pagada_en|date:"d/m/Y" }}{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="tenue">Aún no hay liquidaciones.</p>
+  {% endif %}
 </section>
 {% endblock %}

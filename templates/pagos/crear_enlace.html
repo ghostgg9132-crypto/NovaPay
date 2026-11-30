@@ -1,45 +1,31 @@
 {% extends "base.html" %}
 
-{% block title %}Crear cobro | NovaPay{% endblock %}
+{% block title %}Nuevo cobro | NovaPay{% endblock %}
 
 {% block content %}
-<section class="payment-container">
-    <h1>Crear nuevo cobro</h1>
-    <p>Genera un enlace para solicitar un pago a tus clientes.</p>
+<a class="volver" href="{% url 'mis_enlaces' %}">← Mis cobros</a>
+<section class="hoja angosta mt">
+  <div>
+    <span class="volanta">Nuevo cobro</span>
+    <h1>¿Qué vas a cobrar?</h1>
+    <p class="tenue">Al guardar te damos un link y un QR para compartir con tu cliente.</p>
+  </div>
 
-    <form method="POST">
-        {% csrf_token %}
+  <form method="POST" novalidate>
+    {% csrf_token %}
 
-        {% if form.errors %}
-            <div class="error-message">
-                {{ form.errors }}
-            </div>
-        {% endif %}
+    {% for error in form.non_field_errors %}<p class="form-message error">{{ error }}</p>{% endfor %}
 
-        <div class="form-group">
-            <label for="{{ form.descripcion.id_for_label }}">Descripción</label>
-            {{ form.descripcion }}
-        </div>
+    {% for campo in form %}
+      <div class="form-group">
+        <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
+        {{ campo }}
+        {% if campo.help_text %}<span class="ayuda">{{ campo.help_text }}</span>{% endif %}
+        {% for error in campo.errors %}<span class="error-message">{{ error }}</span>{% endfor %}
+      </div>
+    {% endfor %}
 
-        <div class="form-group">
-            <label for="{{ form.monto.id_for_label }}">Monto</label>
-            {{ form.monto }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.moneda.id_for_label }}">Moneda</label>
-            {{ form.moneda }}
-        </div>
-
-        <div class="form-group">
-            <label for="{{ form.dias_vigencia.id_for_label }}">Vigencia en días (opcional)</label>
-            {{ form.dias_vigencia }}
-            <span class="ayuda">{{ form.dias_vigencia.help_text }}</span>
-        </div>
-
-        <button type="submit">Generar enlace de pago</button>
-    </form>
-
-    <a href="{% url 'panel' %}">Volver al panel</a>
+    <button type="submit" class="boton cobre ancho">Crear link de pago</button>
+  </form>
 </section>
 {% endblock %}

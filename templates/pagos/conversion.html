@@ -1,83 +1,48 @@
 {% extends "base.html" %}
 
-{% block title %}Conversor de monedas | NovaPay{% endblock %}
+{% block title %}Conversor USD/CLP | NovaPay{% endblock %}
 
 {% block content %}
+<a class="volver" href="{% url 'panel' %}">← Resumen</a>
+<section class="hoja angosta mt">
+  <div>
+    <span class="volanta">Herramienta</span>
+    <h1>Conversor USD / CLP</h1>
+    <p class="tenue">Calcula montos con el dólar de referencia del día.</p>
+  </div>
 
-<section class="payment-container">
+  {% if tasa_dolar %}
+    <div class="panel-notice">
+      <strong class="mono">1 USD = ${{ tasa_dolar }} CLP</strong><br>
+      <small>Referencia del {{ fecha_tasa }} · fuente Mindicador.cl</small>
+    </div>
+  {% endif %}
 
-    <h1>Conversor de monedas</h1>
+  {% if error %}<p class="form-message error">{{ error }}</p>{% endif %}
 
-    <p>Convierte dólares estadounidenses a pesos chilenos y viceversa.</p>
+  <form method="POST">
+    {% csrf_token %}
+    <div class="form-group">
+      <label for="monto">Monto</label>
+      <input type="number" id="monto" name="monto" min="0.01" step="0.01" placeholder="Ej: 100" required>
+    </div>
+    <div class="form-group">
+      <label for="moneda">Moneda de origen</label>
+      <select id="moneda" name="moneda" required>
+        <option value="USD">Dólares (USD)</option>
+        <option value="CLP">Pesos chilenos (CLP)</option>
+      </select>
+    </div>
+    <button type="submit" class="boton ancho">Convertir</button>
+  </form>
 
-    {% if tasa_dolar %}
-        <div class="panel-notice">
-            <strong>Tipo de cambio de referencia:</strong>
-            1 USD = ${{ tasa_dolar }} CLP
-            <br>
-            <small>Fecha de referencia: {{ fecha_tasa }}</small>
-            <br>
-            <small>Fuente: Mindicador.cl</small>
-        </div>
-    {% endif %}
+  {% if resultado %}
+    <div class="payment-amount">
+      <p>{{ resultado.monto }} {{ resultado.moneda_origen }} equivalen a</p>
+      <h1>{{ resultado.convertido }} {{ resultado.moneda_resultado }}</h1>
+    </div>
+  {% endif %}
 
-    {% if error %}
-        <p style="color:#c0392b;">{{ error }}</p>
-    {% endif %}
-
-    <form method="POST">
-        {% csrf_token %}
-
-        <div class="form-group">
-            <label for="monto">Monto a convertir</label>
-            <input
-                type="number"
-                id="monto"
-                name="monto"
-                min="0.01"
-                step="0.01"
-                placeholder="Ejemplo: 100"
-                required
-            >
-        </div>
-
-        <div class="form-group">
-            <label for="moneda">Moneda de origen</label>
-            <select id="moneda" name="moneda" required>
-                <option value="USD">Dólares (USD)</option>
-                <option value="CLP">Pesos chilenos (CLP)</option>
-            </select>
-        </div>
-
-        <button type="submit">Convertir moneda</button>
-    </form>
-
-    {% if resultado %}
-        <div class="panel-notice">
-            <h2>Resultado de la conversión</h2>
-
-            <p>
-                {{ resultado.monto }} {{ resultado.moneda_origen }}
-            </p>
-
-            <h2>
-                {{ resultado.convertido }}
-                {{ resultado.moneda_resultado }}
-            </h2>
-        </div>
-    {% endif %}
-
-    <br>
-
-    <a href="{% url 'panel' %}">Volver al panel</a>
-
-    <p>
-        <small>
-            Conversión informativa. No representa una operación de cambio
-            de divisas ni garantiza el tipo de cambio de una transacción.
-        </small>
-    </p>
-
+  <p class="ayuda">Conversión informativa. No es una operación de cambio ni garantiza el tipo de cambio de un pago.</p>
 </section>
-
 {% endblock %}

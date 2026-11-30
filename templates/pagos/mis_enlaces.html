@@ -3,62 +3,53 @@
 {% block title %}Mis cobros | NovaPay{% endblock %}
 
 {% block content %}
-<section class="payment-container">
+<div class="encabezado">
+  <div>
+    <span class="volanta">Cobros</span>
     <h1>Mis cobros</h1>
-    <p>Administra los enlaces de pago de tu comercio.</p>
+    <p>Cada cobro tiene su propio link y QR. Ábrelo para compartirlo o ver sus pagos.</p>
+  </div>
+  <a class="boton cobre" href="{% url 'crear_enlace' %}">Nuevo cobro</a>
+</div>
 
-    <a href="{% url 'crear_enlace' %}">+ Crear nuevo cobro</a>
-
-    {% if enlaces %}
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Descripción</th>
-                        <th>Monto</th>
-                        <th>Comisión</th>
-                        <th>Recibiría el comercio</th>
-                        <th>Estado</th>
-                        <th>Enlace</th>
-                        <th>Acciones</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    {% for enlace in enlaces %}
-                    <tr>
-                        <td><a href="{% url 'detalle_enlace' enlace.codigo %}" style="color:var(--primary-light)">{{ enlace.descripcion }}</a></td>
-                        <td>{{ enlace.monto }} {{ enlace.moneda }}</td>
-                        <td>{{ enlace.comision_objetivo }} {{ enlace.moneda }} ({{ enlace.porcentaje_comision|floatformat:"-2" }}%)</td>
-                        <td>{{ enlace.monto_comercio_objetivo }} {{ enlace.moneda }}</td>
-                        <td><span class="estado {{ enlace.estado }}">{{ enlace.get_estado_display }}</span>{% if enlace.expira and enlace.estado == 'pendiente' %}<br><small>vence {{ enlace.expira|date:"d/m/Y" }}</small>{% endif %}</td>
-                        <td>
-                            <div class="copiar">
-                                <input type="text" readonly value="{{ request.scheme }}://{{ request.get_host }}{% url 'detalle_pago' enlace.codigo %}" onclick="this.select()">
-                                <button type="button" class="link-button" onclick="navigator.clipboard.writeText(this.previousElementSibling.value);this.textContent='Copiado'">Copiar</button>
-                            </div>
-                            <a href="{% url 'detalle_enlace' enlace.codigo %}">QR y compartir</a>
-                        </td>
-                        <td>
-                            {% if enlace.puede_cancelarse %}
-                                <form method="POST" action="{% url 'cancelar_enlace' enlace.codigo %}"
-                                      onsubmit="return confirm('¿Cancelar este cobro?');">
-                                    {% csrf_token %}
-                                    <button type="submit" class="link-button">Cancelar</button>
-                                </form>
-                            {% else %}
-                                —
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% else %}
-        <p>Aún no has creado ningún cobro.</p>
-    {% endif %}
-
-    <a href="{% url 'panel' %}">Volver al panel</a>
+<section class="hoja">
+  {% if enlaces %}
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>Cobro</th><th>Monto</th><th>Comisión</th><th>Recibes</th><th>Estado</th><th>Link</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for enlace in enlaces %}
+          <tr>
+            <td><a class="enlace" href="{% url 'detalle_enlace' enlace.codigo %}">{{ enlace.descripcion }}</a></td>
+            <td class="monto">{{ enlace.monto }} {{ enlace.moneda }}</td>
+            <td class="monto">{{ enlace.comision_objetivo }} ({{ enlace.porcentaje_comision|floatformat:"-2" }}%)</td>
+            <td class="monto">{{ enlace.monto_comercio_objetivo }} {{ enlace.moneda }}</td>
+            <td><span class="estado {{ enlace.estado }}">{{ enlace.get_estado_display }}</span>{% if enlace.expira and enlace.estado == 'pendiente' %}<br><small class="tenue">vence {{ enlace.expira|date:"d/m/Y" }}</small>{% endif %}</td>
+            <td>
+              <div class="copiar">
+                <input type="text" id="link-{{ enlace.codigo }}" readonly data-seleccionar aria-label="Link de pago"
+                       value="{{ request.scheme }}://{{ request.get_host }}{% url 'detalle_pago' enlace.codigo %}">
+                <button type="button" class="boton borde chico" data-copiar-de="#link-{{ enlace.codigo }}">Copiar</button>
+              </div>
+            </td>
+            <td>
+              {% if enlace.puede_cancelarse %}
+                <form method="POST" action="{% url 'cancelar_enlace' enlace.codigo %}" data-confirmar="¿Cancelar este cobro?">
+                  {% csrf_token %}
+                  <button type="submit" class="link-button">Cancelar</button>
+                </form>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="tenue">Aún no has creado ningún cobro.</p>
+    <div><a class="boton cobre" href="{% url 'crear_enlace' %}">Crear mi primer cobro</a></div>
+  {% endif %}
 </section>
 {% endblock %}

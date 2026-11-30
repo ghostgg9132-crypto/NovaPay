@@ -1,80 +1,76 @@
 {% extends "base.html" %}
 
 {% block title %}Pagar {{ enlace.descripcion }} | NovaPay{% endblock %}
+{% block menu %}{% include "pagos/_cliente.html" %}{% endblock %}
 
 {% block content %}
 <section class="payment-container narrow">
-    <p>Pago a <strong>{{ enlace.comercio.nombre_comercio|default:enlace.comercio.email }}</strong></p>
+  <div>
+    <span class="volanta">Pago a {{ enlace.comercio.nombre_comercio|default:"un comercio NovaPay" }}</span>
     <h1>{{ enlace.descripcion }}</h1>
+  </div>
 
-    <div class="payment-amount">
-        <p>Monto a pagar</p>
-        <h1>{% if enlace.moneda == 'CLP' %}${{ enlace.monto|floatformat:"0g" }} CLP{% else %}{{ enlace.monto|floatformat:"2g" }} USD{% endif %}</h1>
-        {% if monto_clp %}
-            <small>Se cobrará ${{ monto_clp|floatformat:"0g" }} CLP según el dólar del día.</small>
-        {% endif %}
-    </div>
+  <div class="payment-amount">
+    <p>Monto a pagar</p>
+    <h1>{% if enlace.moneda == 'CLP' %}${{ enlace.monto|floatformat:"0g" }} CLP{% else %}{{ enlace.monto|floatformat:"2g" }} USD{% endif %}</h1>
+    {% if monto_clp %}<small>Se cobra ${{ monto_clp|floatformat:"0g" }} CLP con el dólar de hoy.</small>{% endif %}
+  </div>
 
-    {% if enlace.disponible_para_pago %}
-        {% if proveedores %}
-            <form method="POST" action="{% url 'iniciar_pago' enlace.codigo %}">
-                {% csrf_token %}
+  {% if enlace.disponible_para_pago %}
+    {% if proveedores %}
+      <form method="POST" action="{% url 'iniciar_pago' enlace.codigo %}">
+        {% csrf_token %}
 
-                <div class="form-group">
-                    <label for="nombre">Tu nombre y apellido</label>
-                    <input type="text" id="nombre" name="nombre" maxlength="120" autocomplete="name" placeholder="Nombre Apellido">
-                </div>
+        <div class="form-group">
+          <label for="nombre">Nombre y apellido</label>
+          <input type="text" id="nombre" name="nombre" maxlength="120" autocomplete="name" placeholder="Nombre Apellido">
+        </div>
 
-                <div class="form-group">
-                    <label for="email">Tu correo electrónico</label>
-                    <input type="email" id="email" name="email" placeholder="nombre@correo.cl" autocomplete="email">
-                    <span class="ayuda">Te enviaremos el comprobante. Obligatorio para pagar con Flow.</span>
-                </div>
+        <div class="form-group">
+          <label for="email">Correo electrónico</label>
+          <input type="email" id="email" name="email" placeholder="nombre@correo.cl" autocomplete="email">
+          <span class="ayuda">Para enviarte el comprobante. Es obligatorio si pagas con Flow.</span>
+        </div>
 
-                <h2 style="margin:18px 0 10px">Elige cómo pagar</h2>
-                <div class="medios-pago">
-                    {% for proveedor in proveedores %}
-                        <label class="medio-pago">
-                            <input type="radio" name="proveedor" value="{{ proveedor.clave }}" {% if forloop.first %}checked{% endif %} required>
-                            <span>
-                                <strong>{{ proveedor.nombre }}</strong>
-                                <small>{{ proveedor.descripcion }}</small>
-                                {% if proveedor.moneda_cobro == 'BTC' %}<small>Se cobra en BTC al precio del momento.</small>{% elif proveedor.moneda_cobro != 'CLP' %}<small>Se cobra en {{ proveedor.moneda_cobro }} al dólar del día.</small>{% endif %}
-                                {% if proveedor.es_prueba %}<small class="aviso-prueba">Ambiente de pruebas: no se cobra dinero real.</small>{% endif %}
-                            </span>
-                        </label>
-                    {% endfor %}
-                </div>
+        <fieldset class="form-group">
+          <legend class="h-legend"><strong>¿Cómo quieres pagar?</strong></legend>
+          <div class="medios-pago">
+            {% for proveedor in proveedores %}
+              <label class="medio-pago">
+                <input type="radio" name="proveedor" value="{{ proveedor.clave }}"{% if forloop.first %} checked{% endif %} required>
+                <span>
+                  <strong>{{ proveedor.nombre }}</strong>
+                  <small>{{ proveedor.descripcion }}</small>
+                  {% if proveedor.moneda_cobro == 'BTC' %}<small>Se cobra en BTC al precio del momento.</small>{% elif proveedor.moneda_cobro != 'CLP' %}<small>Se cobra en {{ proveedor.moneda_cobro }} con el dólar de hoy.</small>{% endif %}
+                  {% if proveedor.es_prueba %}<span class="aviso-prueba">Ambiente de pruebas: no se cobra dinero real.</span>{% endif %}
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+        </fieldset>
 
-                <input type="hidden" id="deviceId" name="device_id">
-                <button type="submit" style="width:100%;margin-top:18px">Pagar</button>
-            </form>
-            {% if usa_mercadopago %}
-                {# Device ID de Mercado Pago: mejora la aprobación de pagos legítimos #}
-                <script src="https://www.mercadopago.com/v2/security.js" view="checkout" output="deviceId"></script>
-                <script>
-                    document.getElementById('deviceId').form.addEventListener('submit', function () {
-                        var campo = document.getElementById('deviceId');
-                        var valor = window.deviceId || window.MP_DEVICE_SESSION_ID;
-                        if (campo && !campo.value && typeof valor === 'string') { campo.value = valor; }
-                    });
-                </script>
-            {% endif %}
-        {% elif not comercio_habilitado %}
-            <p class="panel-notice">Este comercio no está habilitado para recibir pagos en este momento.</p>
-        {% else %}
-            <p class="panel-notice">Este comercio todavía no tiene medios de pago habilitados.</p>
-        {% endif %}
-        {% if enlace.expira %}<p class="ayuda">Este enlace vence el {{ enlace.expira|date:"d/m/Y H:i" }}.</p>{% endif %}
-    {% elif enlace.estado == 'pagado' %}
-        <p class="panel-notice">Este cobro ya fue pagado. ¡Gracias!</p>
-        {% if pago_aprobado %}<a href="{% url 'comprobante' pago_aprobado.codigo %}">Ver comprobante</a>{% endif %}
-    {% elif enlace.estado == 'cancelado' %}
-        <p class="panel-notice">Este cobro fue cancelado por el comercio.</p>
+        <input type="hidden" id="deviceId" name="device_id">
+        <button type="submit" class="boton cobre ancho">Continuar al pago</button>
+      </form>
+      {% if usa_mercadopago %}
+        {# Device ID de Mercado Pago: mejora la aprobación de pagos legítimos #}
+        <script src="https://www.mercadopago.com/v2/security.js" view="checkout" output="deviceId" nonce="{{ csp_nonce }}"></script>
+      {% endif %}
+    {% elif not comercio_habilitado %}
+      <p class="panel-notice">Este comercio no está habilitado para recibir pagos en este momento.</p>
     {% else %}
-        <p class="panel-notice">Este cobro expiró. Pídele al comercio un enlace nuevo.</p>
+      <p class="panel-notice">Este comercio todavía no tiene medios de pago habilitados.</p>
     {% endif %}
+    {% if enlace.expira %}<p class="ayuda">Este link vence el {{ enlace.expira|date:"d/m/Y H:i" }}.</p>{% endif %}
+  {% elif enlace.estado == 'pagado' %}
+    <p class="mensaje success">Este cobro ya fue pagado. ¡Gracias!</p>
+    {% if pago_aprobado %}<a class="enlace" href="{% url 'comprobante' pago_aprobado.codigo %}">Ver comprobante</a>{% endif %}
+  {% elif enlace.estado == 'cancelado' %}
+    <p class="panel-notice">Este cobro fue cancelado por el comercio.</p>
+  {% else %}
+    <p class="panel-notice">Este cobro venció. Pídele al comercio un link nuevo.</p>
+  {% endif %}
 
-    <p class="ayuda">Referencia: {{ enlace.codigo }}</p>
+  <p class="ayuda">Referencia <span class="mono">{{ enlace.codigo }}</span></p>
 </section>
 {% endblock %}

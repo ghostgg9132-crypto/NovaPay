@@ -1,80 +1,86 @@
 {% extends "base.html" %}
 
-{% block title %}Transacción {{ transaccion.orden_compra }} | NovaPay{% endblock %}
+{% block title %}Pago {{ transaccion.orden_compra }} | NovaPay{% endblock %}
 
 {% block content %}
-<section class="payment-container">
-    <h1>Transacción {{ transaccion.orden_compra|default:transaccion.codigo }}</h1>
+<a class="volver" href="{% url 'mis_transacciones' %}">← Mis pagos</a>
+<div class="encabezado mt">
+  <div>
+    <span class="volanta">Pago</span>
+    <h1 class="mono">{{ transaccion.orden_compra|default:transaccion.codigo }}</h1>
+  </div>
+  <span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span>
+</div>
 
-    {% if transaccion.requiere_revision %}
-        <p class="mensaje warning">Este pago requiere revisión: {{ transaccion.detalle_estado }}</p>
-    {% endif %}
+{% if transaccion.requiere_revision %}
+  <p class="mensaje warning mensajes">Este pago requiere revisión: {{ transaccion.detalle_estado }}</p>
+{% endif %}
 
-    <dl class="datos-lista">
-        <dt>Estado</dt><dd><span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span></dd>
-        <dt>Cobro</dt><dd>{{ transaccion.enlace.descripcion }}</dd>
-        <dt>Monto</dt><dd>{{ transaccion.monto }} {{ transaccion.moneda }}</dd>
-        {% if transaccion.monto_cobrado %}<dt>Cobrado al cliente</dt><dd>{{ transaccion.monto_cobrado_texto }}{% if transaccion.tasa_cambio %} (dólar ${{ transaccion.tasa_cambio }}){% endif %}</dd>{% endif %}
-        <dt>Comisión NovaPay</dt><dd>{{ transaccion.comision }} {{ transaccion.moneda }} ({{ transaccion.porcentaje_comision|floatformat:"-2" }}%)</dd>
-        <dt>Para tu comercio</dt><dd>{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</dd>
-        <dt>Medio de pago</dt><dd>{{ transaccion.proveedor|default:"—" }}{% if transaccion.tipo_pago %} · {{ transaccion.tipo_pago }}{% endif %}</dd>
-        {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd>**** {{ transaccion.ultimos_digitos }}</dd>{% endif %}
-        {% if transaccion.codigo_autorizacion %}<dt>Autorización</dt><dd>{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
-        {% if transaccion.referencia_proveedor %}<dt>Referencia del proveedor</dt><dd>{% if transaccion.url_explorador %}<a href="{{ transaccion.url_explorador }}" target="_blank" rel="noopener" style="color:var(--primary-light)">{{ transaccion.referencia_proveedor }}</a>{% else %}{{ transaccion.referencia_proveedor }}{% endif %}</dd>{% endif %}
-        {% if transaccion.email_pagador %}<dt>Correo del cliente</dt><dd>{{ transaccion.email_pagador }}</dd>{% endif %}
-        <dt>Creada</dt><dd>{{ transaccion.creado|date:"d/m/Y H:i" }}</dd>
-        {% if transaccion.autorizado %}<dt>Autorizada</dt><dd>{{ transaccion.autorizado|date:"d/m/Y H:i" }}</dd>{% endif %}
-        {% if transaccion.detalle_estado %}<dt>Detalle</dt><dd>{{ transaccion.detalle_estado }}</dd>{% endif %}
-    </dl>
+<section class="hoja">
+  <dl class="datos-lista">
+    <dt>Cobro</dt><dd>{{ transaccion.enlace.descripcion }}</dd>
+    <dt>Monto</dt><dd class="monto">{{ transaccion.monto }} {{ transaccion.moneda }}</dd>
+    {% if transaccion.monto_cobrado %}<dt>Cobrado al cliente</dt><dd class="monto">{{ transaccion.monto_cobrado_texto }}{% if transaccion.tasa_cambio %} (dólar ${{ transaccion.tasa_cambio }}){% endif %}</dd>{% endif %}
+    <dt>Comisión NovaPay</dt><dd class="monto">{{ transaccion.comision }} {{ transaccion.moneda }} ({{ transaccion.porcentaje_comision|floatformat:"-2" }}%)</dd>
+    <dt>Para tu comercio</dt><dd class="monto"><strong>{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</strong></dd>
+    <dt>Medio de pago</dt><dd>{{ transaccion.nombre_proveedor|default:"—" }}{% if transaccion.tipo_pago %} · {{ transaccion.tipo_pago }}{% endif %}</dd>
+    {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd class="mono">•••• {{ transaccion.ultimos_digitos }}</dd>{% endif %}
+    {% if transaccion.codigo_autorizacion %}<dt>Autorización</dt><dd class="mono">{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
+    {% if transaccion.referencia_proveedor %}<dt>Referencia</dt><dd class="mono">{% if transaccion.url_explorador %}<a href="{{ transaccion.url_explorador }}" target="_blank" rel="noopener noreferrer">{{ transaccion.referencia_proveedor }}</a>{% else %}{{ transaccion.referencia_proveedor }}{% endif %}</dd>{% endif %}
+    {% if transaccion.email_pagador %}<dt>Correo del cliente</dt><dd>{{ transaccion.email_pagador }}</dd>{% endif %}
+    <dt>Creado</dt><dd>{{ transaccion.creado|date:"d/m/Y H:i" }}</dd>
+    {% if transaccion.autorizado %}<dt>Autorizado</dt><dd>{{ transaccion.autorizado|date:"d/m/Y H:i" }}</dd>{% endif %}
+    {% if transaccion.detalle_estado %}<dt>Detalle</dt><dd>{{ transaccion.detalle_estado }}</dd>{% endif %}
+  </dl>
 
-    {% if transaccion.estado == 'aprobada' and not transaccion.es_prueba %}
-        <h2>Liquidación de este pago</h2>
-        <div class="panel-notice">
-            <p>Recibes <strong>{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</strong>
-               (pago de {{ transaccion.monto }} menos la comisión de NovaPay de {{ transaccion.comision }}).</p>
-            {% if transaccion.cobro_directo %}
-                <p>Este pago llegó directo a tu cuenta de Mercado Pago. No se incluye en las liquidaciones.</p>
-            {% elif liquidacion %}
-                <p>Incluido en la liquidación del {{ liquidacion.creado|date:"d/m/Y" }}:
-                   <span class="estado {{ liquidacion.estado }}">{{ liquidacion.get_estado_display }}</span>
-                   {% if liquidacion.pagada_en %} el {{ liquidacion.pagada_en|date:"d/m/Y" }}{% endif %}
-                   {% if liquidacion.referencia_transferencia %} · referencia {{ liquidacion.referencia_transferencia }}{% endif %}</p>
-                {% if liquidacion.datos_abono %}<pre class="datos-abono">{{ liquidacion.datos_abono }}</pre>{% endif %}
-            {% elif transaccion.requiere_revision or transaccion.reembolso_en_proceso %}
-                <p>Este pago está en revisión y se liquidará cuando se resuelva.</p>
-            {% elif datos_abono %}
-                <p>Se transferirá en tu próxima liquidación a:</p>
-                <pre class="datos-abono">{{ datos_abono }}</pre>
-                <a href="{% url 'preferencias_liquidacion' %}">Cambiar mis datos de abono</a>
-            {% else %}
-                <p class="form-message warning">Aún no ingresas dónde quieres recibir tu dinero.</p>
-                <a class="btn" href="{% url 'preferencias_liquidacion' %}">Ingresar mis datos de abono</a>
-            {% endif %}
-        </div>
-    {% endif %}
-
-    {% if transaccion.puede_reembolsarse %}
-        <form method="POST" action="{% url 'reembolsar_transaccion' transaccion.codigo %}"
-              onsubmit="return confirm('¿Devolver el total de este pago al cliente? No se puede deshacer.');">
-            {% csrf_token %}
-            <button type="submit" class="btn peligro">Reembolsar al cliente</button>
-        </form>
-    {% endif %}
-
-    {% if eventos %}
-        <h2>Historial</h2>
-        <div class="table-container">
-            <table>
-                <thead><tr><th>Fecha</th><th>Evento</th><th>Origen</th></tr></thead>
-                <tbody>
-                {% for evento in eventos %}
-                    <tr><td>{{ evento.creado|date:"d/m/Y H:i:s" }}</td><td>{{ evento.tipo }}</td><td>{{ evento.proveedor }}</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    {% endif %}
-
-    <a href="{% url 'mis_transacciones' %}">Volver a mis transacciones</a>
+  {% if transaccion.puede_reembolsarse %}
+    <form method="POST" action="{% url 'reembolsar_transaccion' transaccion.codigo %}"
+          data-confirmar="¿Devolver el total de este pago al cliente? No se puede deshacer.">
+      {% csrf_token %}
+      <button type="submit" class="boton peligro">Reembolsar al cliente</button>
+    </form>
+  {% endif %}
 </section>
+
+{% if transaccion.estado == 'aprobada' and not transaccion.es_prueba %}
+<section class="hoja">
+  <h2>Liquidación</h2>
+  <p>Recibes <strong class="monto">{{ transaccion.monto_comercio }} {{ transaccion.moneda }}</strong>
+     (pago de {{ transaccion.monto }} menos la comisión de NovaPay de {{ transaccion.comision }}).</p>
+  {% if transaccion.cobro_directo %}
+    <p class="panel-notice">Este pago llegó directo a tu cuenta de Mercado Pago. No se incluye en las liquidaciones.</p>
+  {% elif liquidacion %}
+    <p>Incluido en la liquidación del {{ liquidacion.creado|date:"d/m/Y" }}:
+       <span class="estado {{ liquidacion.estado }}">{{ liquidacion.get_estado_display }}</span>
+       {% if liquidacion.pagada_en %} el {{ liquidacion.pagada_en|date:"d/m/Y" }}{% endif %}
+       {% if liquidacion.referencia_transferencia %} · referencia <span class="mono">{{ liquidacion.referencia_transferencia }}</span>{% endif %}</p>
+    {% if liquidacion.datos_abono %}<pre class="datos-abono">{{ liquidacion.datos_abono }}</pre>{% endif %}
+  {% elif transaccion.requiere_revision or transaccion.reembolso_en_proceso %}
+    <p class="panel-notice">Este pago está en revisión y se liquidará cuando se resuelva.</p>
+  {% elif datos_abono %}
+    <p>Se transferirá en tu próxima liquidación a:</p>
+    <pre class="datos-abono">{{ datos_abono }}</pre>
+    <a class="enlace" href="{% url 'preferencias_liquidacion' %}">Cambiar mis datos de abono</a>
+  {% else %}
+    <p class="form-message warning">Aún no ingresas dónde quieres recibir tu dinero.</p>
+    <div><a class="boton cobre" href="{% url 'preferencias_liquidacion' %}">Ingresar mis datos de abono</a></div>
+  {% endif %}
+</section>
+{% endif %}
+
+{% if eventos %}
+<section class="hoja">
+  <h2>Historial</h2>
+  <div class="table-container">
+    <table class="tabla">
+      <thead><tr><th>Fecha</th><th>Qué pasó</th></tr></thead>
+      <tbody>
+      {% for evento in eventos %}
+        <tr><td class="mono">{{ evento.creado|date:"d/m/Y H:i:s" }}</td><td>{{ evento.descripcion }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

@@ -1,40 +1,43 @@
 {% extends "base.html" %}
 
 {% block title %}Comprobante | NovaPay{% endblock %}
+{% block menu %}{% include "pagos/_cliente.html" %}{% endblock %}
 
 {% block content %}
 <section class="payment-container narrow">
-    {% if transaccion.estado == 'aprobada' %}
-        <h1>¡Pago aprobado!</h1>
-        <p>Tu pago a {{ transaccion.enlace.comercio.nombre_comercio|default:"el comercio" }} se realizó con éxito.</p>
-    {% elif transaccion.estado == 'pendiente' and transaccion.es_billetera_propia %}
-        <h1>Esperando tu transferencia</h1>
-        <a class="btn" href="{% url 'pago_usdt' transaccion.codigo %}">Ver datos para pagar</a>
-    {% elif transaccion.estado == 'pendiente' %}
-        <h1>Pago en proceso</h1>
-        <p>Estamos esperando la confirmación del medio de pago. Puedes recargar esta página en unos minutos.</p>
-    {% elif transaccion.estado == 'reembolsada' %}
-        <h1>Pago reembolsado</h1>
-        <p>El monto de este pago fue devuelto a tu medio de pago.</p>
-    {% else %}
-        <h1>El pago no se realizó</h1>
-        <p>No se hizo ningún cargo. Puedes intentarlo nuevamente.</p>
-        {% if transaccion.motivo_rechazo %}<p class="form-message warning">{{ transaccion.motivo_rechazo }}</p>{% endif %}
-        {% if transaccion.enlace.disponible_para_pago %}
-            <a class="btn" href="{% url 'detalle_pago' transaccion.enlace.codigo %}">Intentar de nuevo</a>
-        {% endif %}
+  {% if transaccion.estado == 'aprobada' %}
+    <span class="volanta">Comprobante</span>
+    <h1>¡Pago aprobado!</h1>
+    <p>Tu pago a {{ transaccion.enlace.comercio.nombre_comercio|default:"el comercio" }} se realizó con éxito.</p>
+  {% elif transaccion.estado == 'pendiente' and transaccion.es_billetera_propia %}
+    <h1>Esperando tu transferencia</h1>
+    <a class="boton cobre" href="{% url 'pago_usdt' transaccion.codigo %}">Ver datos para pagar</a>
+  {% elif transaccion.estado == 'pendiente' %}
+    <h1>Pago en proceso</h1>
+    <p>Estamos esperando la confirmación del medio de pago. Recarga esta página en unos minutos.</p>
+  {% elif transaccion.estado == 'reembolsada' %}
+    <h1>Pago reembolsado</h1>
+    <p>El monto de este pago fue devuelto a tu medio de pago.</p>
+  {% else %}
+    <h1>El pago no se realizó</h1>
+    <p>No se hizo ningún cargo. Puedes intentarlo de nuevo.</p>
+    {% if transaccion.motivo_rechazo %}<p class="form-message warning">{{ transaccion.motivo_rechazo }}</p>{% endif %}
+    {% if transaccion.enlace.disponible_para_pago %}
+      <a class="boton cobre" href="{% url 'detalle_pago' transaccion.enlace.codigo %}">Intentar de nuevo</a>
     {% endif %}
+  {% endif %}
 
-    <dl class="datos-lista">
-        <dt>Estado</dt><dd><span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span></dd>
-        <dt>Concepto</dt><dd>{{ transaccion.enlace.descripcion }}</dd>
-        <dt>Monto</dt><dd>{{ transaccion.monto }} {{ transaccion.moneda }}</dd>
-        {% if transaccion.monto_cobrado %}<dt>Cobrado</dt><dd>{{ transaccion.monto_cobrado_texto }}</dd>{% endif %}
-        <dt>Orden de compra</dt><dd>{{ transaccion.orden_compra }}</dd>
-        {% if transaccion.codigo_autorizacion %}<dt>Código de autorización</dt><dd>{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
-        {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd>**** {{ transaccion.ultimos_digitos }}</dd>{% endif %}
-        {% if transaccion.tipo_pago %}<dt>Tipo de pago</dt><dd>{{ transaccion.tipo_pago }}{% if transaccion.cuotas %} · {{ transaccion.cuotas }} cuota{{ transaccion.cuotas|pluralize }}{% endif %}</dd>{% endif %}
-        <dt>Fecha</dt><dd>{{ transaccion.autorizado|default:transaccion.creado|date:"d/m/Y H:i" }}</dd>
-    </dl>
+  <dl class="datos-lista">
+    <dt>Estado</dt><dd><span class="estado {{ transaccion.estado }}">{{ transaccion.get_estado_display }}</span></dd>
+    <dt>Concepto</dt><dd>{{ transaccion.enlace.descripcion }}</dd>
+    <dt>Monto</dt><dd class="monto">{{ transaccion.monto }} {{ transaccion.moneda }}</dd>
+    {% if transaccion.monto_cobrado %}<dt>Cobrado</dt><dd class="monto">{{ transaccion.monto_cobrado_texto }}</dd>{% endif %}
+    {% if transaccion.nombre_proveedor %}<dt>Medio de pago</dt><dd>{{ transaccion.nombre_proveedor }}</dd>{% endif %}
+    <dt>Orden de compra</dt><dd class="mono">{{ transaccion.orden_compra }}</dd>
+    {% if transaccion.codigo_autorizacion %}<dt>Código de autorización</dt><dd class="mono">{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
+    {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd class="mono">•••• {{ transaccion.ultimos_digitos }}</dd>{% endif %}
+    {% if transaccion.tipo_pago %}<dt>Tipo de pago</dt><dd>{{ transaccion.tipo_pago }}{% if transaccion.cuotas %} · {{ transaccion.cuotas }} cuota{{ transaccion.cuotas|pluralize }}{% endif %}</dd>{% endif %}
+    <dt>Fecha</dt><dd>{{ transaccion.autorizado|default:transaccion.creado|date:"d/m/Y H:i" }}</dd>
+  </dl>
 </section>
 {% endblock %}

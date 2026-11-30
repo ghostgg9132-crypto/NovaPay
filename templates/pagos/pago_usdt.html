@@ -1,89 +1,69 @@
 {% extends "base.html" %}
 
 {% block title %}Pagar con {{ moneda }} | NovaPay{% endblock %}
+{% block menu %}{% include "pagos/_cliente.html" %}{% endblock %}
 
 {% block content %}
-<section class="payment-container narrow">
-    <p>Pago a <strong>{{ transaccion.enlace.comercio.nombre_comercio|default:"el comercio" }}</strong></p>
+<section class="payment-container narrow"{% if not vencido %} data-recargar="20000"{% endif %}>
+  <div>
+    <span class="volanta">Pago a {{ transaccion.enlace.comercio.nombre_comercio|default:"el comercio" }}</span>
     <h1>{{ transaccion.enlace.descripcion }}</h1>
+  </div>
 
-    {% if red_prueba %}
-        <p class="aviso-prueba">Red de pruebas ({{ red }}): no envíes {{ moneda }} reales.</p>
+  {% if red_prueba %}
+    <p class="aviso-prueba">Red de pruebas ({{ red }}): no envíes {{ moneda }} reales.</p>
+  {% endif %}
+
+  {% if estado_red %}
+    <p class="mensaje info">{{ estado_red }}</p>
+  {% endif %}
+
+  {% if vencido %}
+    <p class="panel-notice">
+      El plazo para este pago venció. <strong>No envíes {{ moneda }} a esta solicitud.</strong>
+      Si ya lo enviaste, se acreditará igual en unos minutos.
+    </p>
+    {% if transaccion.enlace.disponible_para_pago %}
+      <a class="boton cobre" href="{% url 'detalle_pago' transaccion.enlace.codigo %}">Generar un pago nuevo</a>
     {% endif %}
+  {% else %}
+    <div class="payment-amount">
+      <p>{% if es_bitcoin %}Envía al menos{% else %}Envía exactamente{% endif %}</p>
+      <h1>{{ monto }} {{ moneda }}</h1>
+      <button type="button" class="link-button" data-copiar="{{ monto }}">Copiar monto</button>
+    </div>
 
-    {% if estado_red %}
-        <p class="mensaje info">{{ estado_red }}</p>
-    {% endif %}
+    <p class="mensaje warning">
+      {% if es_bitcoin %}
+        Envía <strong>al menos este monto</strong> y solo por la red <strong>Bitcoin</strong>.
+        Esta dirección es solo para este pago: no la reutilices.
+      {% else %}
+        Envía el <strong>monto exacto</strong>, con todos sus decimales, y solo por la red
+        <strong>{{ red_nombre }}</strong>. Otro monto u otra red no se reconocen automáticamente
+        y pueden perderse.
+      {% endif %}
+      {% if aviso_red %}<br>{{ aviso_red }}{% endif %}
+    </p>
 
-    {% if vencido %}
-        <p class="panel-notice">
-            El plazo para este pago venció. <strong>No envíes {{ moneda }} a esta solicitud.</strong>
-            Si ya lo enviaste, se acreditará igual en unos minutos.
-        </p>
-        {% if transaccion.enlace.disponible_para_pago %}
-            <a class="btn" href="{% url 'detalle_pago' transaccion.enlace.codigo %}">Generar un pago nuevo</a>
-        {% endif %}
-    {% else %}
-        <div class="payment-amount">
-            <p>Envía exactamente</p>
-            <h1 style="word-break:break-all">{{ monto }} {{ moneda }}</h1>
-            <button type="button" class="link-button" onclick="copiar('{{ monto }}', this)">Copiar monto</button>
-        </div>
+    <div class="centro"><div class="qr">{{ qr|safe }}</div></div>
 
-        <p class="mensaje warning">
-            {% if es_bitcoin %}
-                Envía <strong>al menos este monto</strong> y solo por la red <strong>Bitcoin</strong>.
-                Esta dirección es solo para este pago: no la reutilices.
-            {% else %}
-                Envía el <strong>monto exacto</strong>, con todos sus decimales, y solo por la red
-                <strong>{{ red_nombre }}</strong>. Otro monto u otra red no se reconocen automáticamente
-                y pueden perderse.
-            {% endif %}
-            {% if aviso_red %}<br>{{ aviso_red }}{% endif %}
-        </p>
+    <div class="form-group">
+      <label for="direccion">Dirección de la billetera ({{ red_nombre }})</label>
+      <div class="copiar">
+        <input type="text" id="direccion" readonly value="{{ direccion }}" data-seleccionar>
+        <button type="button" class="boton borde" data-copiar="{{ direccion }}">Copiar</button>
+      </div>
+    </div>
 
-        <div style="text-align:center">
-            <div style="display:inline-block;background:#fff;padding:12px;border-radius:12px">{{ qr|safe }}</div>
-        </div>
+    <p>Tiempo restante: <strong class="mono" data-vence="{{ vence|date:'c' }}">—</strong></p>
 
-        <div class="form-group">
-            <label>Dirección de la billetera ({{ red_nombre }})</label>
-            <div class="copiar">
-                <input type="text" readonly value="{{ direccion }}" onclick="this.select()">
-                <button type="button" class="link-button" onclick="copiar('{{ direccion }}', this)">Copiar</button>
-            </div>
-        </div>
+    <form method="POST">
+      {% csrf_token %}
+      <button type="submit" class="boton cobre ancho">Ya pagué, verificar</button>
+    </form>
+    <p class="ayuda">Esta página se actualiza sola. La confirmación en la red {{ red_nombre }} tarda {{ tiempo_confirmacion }}.</p>
+  {% endif %}
 
-        <p>Tiempo restante: <strong id="restante">—</strong></p>
-
-        <form method="POST">
-            {% csrf_token %}
-            <button type="submit" style="width:100%">Ya pagué, verificar</button>
-        </form>
-        <p class="ayuda">Esta página se actualiza sola. La confirmación en la red {{ red_nombre }} tarda {{ tiempo_confirmacion }}.</p>
-    {% endif %}
-
-    <p class="ayuda">Orden: {{ transaccion.orden_compra }}</p>
+  <p class="ayuda">Orden <span class="mono">{{ transaccion.orden_compra }}</span></p>
 </section>
-{% endblock %}
-
-{% block scripts %}
-<script>
-function copiar(texto, boton) {
-  navigator.clipboard.writeText(texto).then(function () { boton.textContent = 'Copiado'; });
-}
-{% if not vencido %}
-(function () {
-  var vence = new Date("{{ vence|date:'c' }}").getTime();
-  var etiqueta = document.getElementById('restante');
-  function tic() {
-    var s = Math.max(0, Math.floor((vence - Date.now()) / 1000));
-    etiqueta.textContent = Math.floor(s / 60) + ' min ' + ('0' + (s % 60)).slice(-2) + ' s';
-    if (s === 0) { location.reload(); }
-  }
-  tic(); setInterval(tic, 1000);
-  setTimeout(function () { location.reload(); }, 20000);
-})();
-{% endif %}
-</script>
 {% endblock %}
