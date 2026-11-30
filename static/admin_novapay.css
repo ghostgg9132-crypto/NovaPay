@@ -1,0 +1,214 @@
+/* NovaPay · tema del administrador de Django (registros detallados)
+   Usa las variables del admin: papel, tinta y cobre, en modo claro y oscuro. */
+
+:root,
+html[data-theme="light"] {
+  --primary: #b8441b;
+  --secondary: #17181c;
+  --accent: #e0703f;
+  --primary-fg: #fffdf8;
+
+  --body-fg: #17181c;
+  --body-bg: #fffdf8;
+  --body-quiet-color: #6b6e75;
+  --body-medium-color: #4b4f58;
+  --body-loud-color: #17181c;
+
+  --header-color: #ebe5d8;
+  --header-branding-color: #fffdf8;
+  --header-bg: #17181c;
+  --header-link-color: #fffdf8;
+
+  --breadcrumbs-fg: #6b6e75;
+  --breadcrumbs-link-fg: #b8441b;
+  --breadcrumbs-bg: #ebe5d8;
+
+  --link-fg: #b8441b;
+  --link-hover-color: #8f3211;
+  --link-selected-fg: #8f3211;
+
+  --hairline-color: #e6dfd1;
+  --border-color: #d3c9b6;
+  --error-fg: #a3261b;
+
+  --message-info-bg: #e3eaf3;
+  --message-success-bg: #e1efe5;
+  --message-warning-bg: #f8ecd2;
+  --message-error-bg: #f8e0dc;
+
+  --darkened-bg: #f3efe6;
+  --selected-bg: #ebe5d8;
+  --selected-row: #fbefe6;
+
+  --button-fg: #fffdf8;
+  --button-bg: #17181c;
+  --button-hover-bg: #b8441b;
+  --default-button-bg: #b8441b;
+  --default-button-hover-bg: #8f3211;
+  --close-button-bg: #7a7d84;
+  --close-button-hover-bg: #4b4f58;
+  --delete-button-bg: #a3261b;
+  --delete-button-hover-bg: #7e1c13;
+  --object-tools-fg: #fffdf8;
+  --object-tools-bg: #17181c;
+  --object-tools-hover-bg: #b8441b;
+
+  --font-family-primary: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-family-monospace: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #e0703f;
+    --secondary: #0f1013;
+    --primary-fg: #fffdf8;
+    --body-fg: #ece7dc;
+    --body-bg: #17181c;
+    --body-quiet-color: #a9a59c;
+    --body-medium-color: #cfcabf;
+    --body-loud-color: #fffdf8;
+    --header-bg: #0f1013;
+    --breadcrumbs-fg: #a9a59c;
+    --breadcrumbs-link-fg: #f0905f;
+    --breadcrumbs-bg: #22242a;
+    --link-fg: #f0905f;
+    --link-hover-color: #ffb48c;
+    --link-selected-fg: #ffb48c;
+    --hairline-color: #2a2c33;
+    --border-color: #3a3d45;
+    --error-fg: #f08a7e;
+    --message-info-bg: #1f3350;
+    --message-success-bg: #163d2a;
+    --message-warning-bg: #4a3510;
+    --message-error-bg: #4d1a14;
+    --darkened-bg: #1d1f24;
+    --selected-bg: #2a2c33;
+    --selected-row: #3a2418;
+    --button-bg: #3a3d45;
+    --button-hover-bg: #b8441b;
+    --default-button-bg: #b8441b;
+    --default-button-hover-bg: #e0703f;
+    --close-button-bg: #3a3d45;
+    --close-button-hover-bg: #565a63;
+    --object-tools-bg: #3a3d45;
+    --object-tools-hover-bg: #b8441b;
+    color-scheme: dark;
+  }
+  html[data-theme="light"] { color-scheme: light; }
+}
+
+html[data-theme="dark"] {
+  --primary: #e0703f;
+  --secondary: #0f1013;
+  --primary-fg: #fffdf8;
+  --body-fg: #ece7dc;
+  --body-bg: #17181c;
+  --body-quiet-color: #a9a59c;
+  --body-medium-color: #cfcabf;
+  --body-loud-color: #fffdf8;
+  --header-bg: #0f1013;
+  --breadcrumbs-fg: #a9a59c;
+  --breadcrumbs-link-fg: #f0905f;
+  --breadcrumbs-bg: #22242a;
+  --link-fg: #f0905f;
+  --link-hover-color: #ffb48c;
+  --link-selected-fg: #ffb48c;
+  --hairline-color: #2a2c33;
+  --border-color: #3a3d45;
+  --error-fg: #f08a7e;
+  --message-info-bg: #1f3350;
+  --message-success-bg: #163d2a;
+  --message-warning-bg: #4a3510;
+  --message-error-bg: #4d1a14;
+  --darkened-bg: #1d1f24;
+  --selected-bg: #2a2c33;
+  --selected-row: #3a2418;
+  --button-bg: #3a3d45;
+  --button-hover-bg: #b8441b;
+  --default-button-bg: #b8441b;
+  --default-button-hover-bg: #e0703f;
+  --close-button-bg: #3a3d45;
+  --close-button-hover-bg: #565a63;
+  --object-tools-bg: #3a3d45;
+  --object-tools-hover-bg: #b8441b;
+  color-scheme: dark;
+}
+
+/* ---------- Cabecera con la marca ---------- */
+
+#header { padding: 12px 40px; border-bottom: 3px solid var(--accent); }
+#site-name a.np-marca {
+  display: inline-flex; align-items: center; gap: 10px; text-decoration: none;
+  font-family: "Bricolage Grotesque", var(--font-family-primary);
+  font-weight: 800; font-size: 22px; letter-spacing: -.04em; color: var(--header-branding-color);
+}
+#site-name a.np-marca svg { width: 28px; height: 28px; flex: none; }
+#site-name a.np-marca svg rect { stroke: #3a3d45; stroke-width: 1; }
+#site-name a.np-marca b { color: var(--accent); font-weight: 800; }
+#site-name a.np-marca em {
+  font-style: normal; font-family: var(--font-family-monospace); font-weight: 400;
+  font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #a9a59c;
+  padding-left: 12px; margin-left: 4px; border-left: 1px solid #3a3d45;
+}
+#user-tools { font-size: 12px; letter-spacing: .02em; text-transform: none; }
+#user-tools a { border-bottom: 0; text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Títulos y migas ---------- */
+
+#content h1, .login #content h1 {
+  font-family: "Bricolage Grotesque", var(--font-family-primary);
+  font-weight: 700; letter-spacing: -.02em; color: var(--body-loud-color);
+}
+div.breadcrumbs { padding: 10px 40px; font-size: 13px; }
+div.breadcrumbs a { color: var(--breadcrumbs-link-fg); }
+
+/* ---------- Módulos, tablas y listas ---------- */
+
+.module { border: 1px solid var(--hairline-color); border-radius: 8px; overflow: hidden; }
+.module h2, .module caption, .inline-group h2 {
+  background: var(--secondary); color: var(--primary-fg);
+  font-family: var(--font-family-monospace); font-weight: 500;
+  letter-spacing: .06em; text-transform: uppercase; font-size: 12px;
+}
+.module caption a.section { color: var(--primary-fg); }
+#changelist-filter h2 { background: var(--secondary); border-radius: 0; }
+thead th, tfoot td, thead th a, .object-tools a {
+  font-family: var(--font-family-monospace); letter-spacing: .04em;
+}
+thead th { background: var(--darkened-bg); color: var(--body-quiet-color); }
+#changelist table tbody tr:hover { background: var(--selected-row); }
+td, th { border-bottom-color: var(--hairline-color); }
+
+/* ---------- Botones ---------- */
+
+.button, input[type=submit], input[type=button], .submit-row input, a.button,
+.object-tools a, .object-tools a:link, .object-tools a:visited {
+  border-radius: 6px; font-weight: 600;
+}
+.object-tools a { text-transform: none; font-size: 12px; }
+.submit-row { border-radius: 8px; border: 1px solid var(--hairline-color); }
+.submit-row a.deletelink { border-radius: 6px; }
+
+/* ---------- Mensajes ---------- */
+
+ul.messagelist li { border-radius: 6px; margin: 0 0 8px; border-left: 3px solid var(--primary); }
+ul.messagelist li.success { border-left-color: #1d6b45; }
+ul.messagelist li.warning { border-left-color: #8a5a00; }
+ul.messagelist li.error { border-left-color: var(--error-fg); }
+
+/* ---------- Barra lateral ---------- */
+
+#nav-sidebar .current-app .section:link, #nav-sidebar .current-app .section:visited { color: var(--link-fg); }
+#nav-sidebar .current-model { background: var(--selected-row); }
+
+/* ---------- Inicio de sesión ---------- */
+
+.login #container { border-radius: 10px; border: 1px solid var(--hairline-color); overflow: hidden; }
+.login #header { padding: 16px 24px; }
+
+@media (max-width: 767px) {
+  #header { padding: 10px 16px; }
+  div.breadcrumbs { padding: 10px 16px; }
+  #site-name a.np-marca em { display: none; }
+}
