@@ -64,6 +64,13 @@ BINANCE_PAY_SECRET=
 USDT_TRON_DIRECCION=
 TRONGRID_API_KEY=
 
+# USDT/USDC en Polygon y BSC: dirección PÚBLICA 0x... de la empresa (sirve para ambas redes)
+CRIPTO_EVM_DIRECCION=
+CRIPTO_EVM_REDES=polygon,bsc
+
+# Bitcoin: solo la clave pública zpub de la billetera de la empresa (nunca la frase semilla)
+BITCOIN_ZPUB=
+
 # Correo SMTP (obligatorio para el registro de comercios con código de verificación)
 NOVAPAY_EMAIL_HOST=
 NOVAPAY_EMAIL_PORT=587
