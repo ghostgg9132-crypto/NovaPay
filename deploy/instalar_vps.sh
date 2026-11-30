@@ -72,12 +72,14 @@ CRIPTO_EVM_REDES=polygon,bsc
 # Bitcoin: solo la clave pública zpub de la billetera de la empresa (nunca la frase semilla)
 BITCOIN_ZPUB=
 
-# Correo SMTP (obligatorio para el registro de comercios con código de verificación)
+# Correo SMTP con Brevo (smtp-relay.brevo.com): login SMTP y clave SMTP de Brevo.
+# Al completarlo se activan el código de verificación y la recuperación de contraseña por correo.
 NOVAPAY_EMAIL_HOST=
 NOVAPAY_EMAIL_PORT=587
 NOVAPAY_EMAIL_USER=
 NOVAPAY_EMAIL_PASSWORD=
-NOVAPAY_EMAIL_REMITENTE=
+NOVAPAY_EMAIL_REMITENTE=NovaPay <no-responder@$DOMINIO>
+NOVAPAY_EMAIL_RESPONDER_A=
 ENV
   chmod 600 $APP/.env
   chown $USUARIO:$USUARIO $APP/.env
