@@ -7,7 +7,7 @@
     {% if transaccion.estado == 'aprobada' %}
         <h1>¡Pago aprobado!</h1>
         <p>Tu pago a {{ transaccion.enlace.comercio.nombre_comercio|default:"el comercio" }} se realizó con éxito.</p>
-    {% elif transaccion.estado == 'pendiente' and transaccion.proveedor == 'usdt_tron' %}
+    {% elif transaccion.estado == 'pendiente' and transaccion.es_billetera_propia %}
         <h1>Esperando tu transferencia</h1>
         <a class="btn" href="{% url 'pago_usdt' transaccion.codigo %}">Ver datos para pagar</a>
     {% elif transaccion.estado == 'pendiente' %}

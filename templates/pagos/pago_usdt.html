@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Pagar con USDT | NovaPay{% endblock %}
+{% block title %}Pagar con {{ moneda }} | NovaPay{% endblock %}
 
 {% block content %}
 <section class="payment-container narrow">
@@ -8,12 +8,16 @@
     <h1>{{ transaccion.enlace.descripcion }}</h1>
 
     {% if red_prueba %}
-        <p class="aviso-prueba">Red de pruebas ({{ red }}): no envíes USDT reales.</p>
+        <p class="aviso-prueba">Red de pruebas ({{ red }}): no envíes {{ moneda }} reales.</p>
+    {% endif %}
+
+    {% if estado_red %}
+        <p class="mensaje info">{{ estado_red }}</p>
     {% endif %}
 
     {% if vencido %}
         <p class="panel-notice">
-            El plazo para este pago venció. <strong>No envíes USDT a esta solicitud.</strong>
+            El plazo para este pago venció. <strong>No envíes {{ moneda }} a esta solicitud.</strong>
             Si ya lo enviaste, se acreditará igual en unos minutos.
         </p>
         {% if transaccion.enlace.disponible_para_pago %}
@@ -22,14 +26,20 @@
     {% else %}
         <div class="payment-amount">
             <p>Envía exactamente</p>
-            <h1 style="word-break:break-all">{{ monto }} USDT</h1>
+            <h1 style="word-break:break-all">{{ monto }} {{ moneda }}</h1>
             <button type="button" class="link-button" onclick="copiar('{{ monto }}', this)">Copiar monto</button>
         </div>
 
         <p class="mensaje warning">
-            Envía el <strong>monto exacto</strong>, con todos sus decimales, y solo por la red
-            <strong>TRON (TRC-20)</strong>. Otro monto u otra red no se reconocen automáticamente
-            y pueden perderse.
+            {% if es_bitcoin %}
+                Envía <strong>al menos este monto</strong> y solo por la red <strong>Bitcoin</strong>.
+                Esta dirección es solo para este pago: no la reutilices.
+            {% else %}
+                Envía el <strong>monto exacto</strong>, con todos sus decimales, y solo por la red
+                <strong>{{ red_nombre }}</strong>. Otro monto u otra red no se reconocen automáticamente
+                y pueden perderse.
+            {% endif %}
+            {% if aviso_red %}<br>{{ aviso_red }}{% endif %}
         </p>
 
         <div style="text-align:center">
@@ -37,7 +47,7 @@
         </div>
 
         <div class="form-group">
-            <label>Dirección de la billetera (TRON)</label>
+            <label>Dirección de la billetera ({{ red_nombre }})</label>
             <div class="copiar">
                 <input type="text" readonly value="{{ direccion }}" onclick="this.select()">
                 <button type="button" class="link-button" onclick="copiar('{{ direccion }}', this)">Copiar</button>
@@ -50,7 +60,7 @@
             {% csrf_token %}
             <button type="submit" style="width:100%">Ya pagué, verificar</button>
         </form>
-        <p class="ayuda">Esta página se actualiza sola. La confirmación en la red TRON tarda de 1 a 3 minutos.</p>
+        <p class="ayuda">Esta página se actualiza sola. La confirmación en la red {{ red_nombre }} tarda {{ tiempo_confirmacion }}.</p>
     {% endif %}
 
     <p class="ayuda">Orden: {{ transaccion.orden_compra }}</p>

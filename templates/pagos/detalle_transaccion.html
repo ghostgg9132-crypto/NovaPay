@@ -20,7 +20,7 @@
         <dt>Medio de pago</dt><dd>{{ transaccion.proveedor|default:"—" }}{% if transaccion.tipo_pago %} · {{ transaccion.tipo_pago }}{% endif %}</dd>
         {% if transaccion.ultimos_digitos %}<dt>Tarjeta</dt><dd>**** {{ transaccion.ultimos_digitos }}</dd>{% endif %}
         {% if transaccion.codigo_autorizacion %}<dt>Autorización</dt><dd>{{ transaccion.codigo_autorizacion }}</dd>{% endif %}
-        {% if transaccion.referencia_proveedor %}<dt>Referencia del proveedor</dt><dd>{% if transaccion.proveedor == 'usdt_tron' %}<a href="https://tronscan.org/#/transaction/{{ transaccion.referencia_proveedor }}" target="_blank" rel="noopener" style="color:var(--primary-light)">{{ transaccion.referencia_proveedor }}</a>{% else %}{{ transaccion.referencia_proveedor }}{% endif %}</dd>{% endif %}
+        {% if transaccion.referencia_proveedor %}<dt>Referencia del proveedor</dt><dd>{% if transaccion.url_explorador %}<a href="{{ transaccion.url_explorador }}" target="_blank" rel="noopener" style="color:var(--primary-light)">{{ transaccion.referencia_proveedor }}</a>{% else %}{{ transaccion.referencia_proveedor }}{% endif %}</dd>{% endif %}
         {% if transaccion.email_pagador %}<dt>Correo del cliente</dt><dd>{{ transaccion.email_pagador }}</dd>{% endif %}
         <dt>Creada</dt><dd>{{ transaccion.creado|date:"d/m/Y H:i" }}</dd>
         {% if transaccion.autorizado %}<dt>Autorizada</dt><dd>{{ transaccion.autorizado|date:"d/m/Y H:i" }}</dd>{% endif %}
