@@ -110,6 +110,44 @@ Al terminar muestra la ruta del administrador de Django (`NOVAPAY_ADMIN_URL`).
 Sin correo SMTP configurado los avisos por correo no se envían (quedan en
 el registro del servidor), pero el registro y la aprobación funcionan igual.
 
+## Correo con Brevo
+
+NovaPay envía sus correos por SMTP. Recomendado: **Brevo** (gratis hasta 300 al día).
+
+1. En Brevo → **Remitentes y dominios**, agrega `novatiendabbl.tech` y copia los
+   registros DNS que te muestra (código de Brevo, DKIM y DMARC) en Hostinger → DNS.
+   Sin ellos los correos llegan a spam.
+2. En Brevo → **SMTP y API → SMTP**, genera una **clave SMTP**.
+3. En `/opt/novapay/.env`:
+
+```bash
+NOVAPAY_EMAIL_HOST=smtp-relay.brevo.com
+NOVAPAY_EMAIL_PORT=587
+NOVAPAY_EMAIL_USER=<login SMTP de Brevo>
+NOVAPAY_EMAIL_PASSWORD=<clave SMTP de Brevo>
+NOVAPAY_EMAIL_REMITENTE=NovaPay <no-responder@novatiendabbl.tech>
+NOVAPAY_EMAIL_RESPONDER_A=<tu correo de soporte>
+```
+
+4. `systemctl restart novapay` y prueba:
+   `sudo -u novapay venv/bin/python manage.py probar_correo tu@correo.cl`
+
+Con el correo configurado se activan solos el **código de verificación** al
+registrarse y la **recuperación de contraseña** por correo.
+
+| Correo | Cuándo | Para |
+|---|---|---|
+| Código de verificación (6 dígitos) | Al registrarse | Comercio nuevo |
+| Bienvenida (cuenta en revisión) | Al crearse la cuenta | Comercio |
+| Nuevo comercio por aprobar | Al crearse la cuenta | Administradores |
+| Comercio aprobado | Al aprobarlo | Comercio |
+| Link para crear contraseña nueva | «¿Olvidaste tu contraseña?» | Usuario |
+| Tu contraseña fue cambiada (seguridad) | Al cambiarla con el link | Usuario |
+| Recibiste un pago | Pago aprobado | Comercio |
+| Te transferimos tu liquidación | Al marcarla transferida | Comercio |
+
+Todos salen con versión HTML con la marca de NovaPay y versión de texto.
+
 ## Cobros en criptomonedas
 
 **Binance Pay.** El cliente paga desde su app de Binance (USDT u otras
