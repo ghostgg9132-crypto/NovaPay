@@ -34,9 +34,12 @@ class LinkDePagoTests(TestCase):
                                    proveedor='mercadopago', orden_compra='NP1', estado='aprobada')
         self.client.force_login(self.comercio)
         r = self.client.get(reverse('panel'))
-        self.assertContains(r, 'Últimos links de pago')
+        self.assertContains(r, 'Últimos cobros')
         self.assertContains(r, 'Polera')
-        self.assertContains(r, 'Aprobado para cobrar')
+        self.assertContains(r, 'Habilitado para cobrar')
+        # El medio de pago se muestra por su nombre, nunca por la clave interna
+        self.assertContains(r, 'Mercado Pago')
+        self.assertNotContains(r, '>mercadopago<')
 
 
 class PanelAdministracionTests(TestCase):

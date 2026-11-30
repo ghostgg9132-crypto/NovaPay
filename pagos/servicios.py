@@ -159,7 +159,12 @@ def iniciar_pago(enlace_id, clave_proveedor, email_pagador, url_retorno, url_not
             try:
                 proveedor.preparar_cobro(transaccion)
             except ErrorProveedor as exc:
-                raise ErrorPago(str(exc)) from exc
+                if exc.publico:
+                    raise ErrorPago(str(exc)) from exc
+                logger.warning('No se pudo preparar el cobro %s: %s', transaccion.orden_compra, exc)
+                raise ErrorPago(
+                    'Este medio de pago no está disponible en este momento. Elige otro o intenta más tarde.'
+                ) from exc
 
     # La llamada al proveedor va fuera de la transacción de base de datos
     url_retorno = url_retorno.replace('__CODIGO__', str(transaccion.codigo))

@@ -343,6 +343,15 @@ class Transaccion(models.Model):
         return self.proveedor in claves_billetera_propia()
 
     @property
+    def nombre_proveedor(self):
+        """Nombre del medio de pago para mostrar (nunca la clave interna)."""
+        from .proveedores import obtener_cualquiera
+        proveedor = obtener_cualquiera(self.proveedor)
+        if proveedor is not None:
+            return proveedor.nombre
+        return self.get_metodo_display() if self.metodo else ''
+
+    @property
     def url_explorador(self):
         """Enlace a la transacción en el explorador de la blockchain, si corresponde."""
         from .proveedores import obtener_cualquiera
@@ -448,6 +457,29 @@ class EventoPago(models.Model):
         ordering = ['-creado']
         verbose_name = 'Evento de pago'
         verbose_name_plural = 'Eventos de pago'
+
+    # Texto para el comercio: los nombres internos de los eventos no se muestran en el sitio
+    DESCRIPCIONES = {
+        'inicio': 'Se inició el pago',
+        'inicio_fallido': 'El medio de pago no respondió',
+        'resultado_retorno': 'El cliente volvió del medio de pago',
+        'resultado_webhook': 'El medio de pago avisó el resultado',
+        'resultado_conciliacion': 'Revisión automática del pago',
+        'resultado_admin': 'Revisión de NovaPay',
+        'resultado_pagina': 'El cliente verificó el pago',
+        'reembolso_sin_respuesta': 'Reembolso en revisión',
+        'bitcoin_revision': 'Pago enviado a revisión',
+    }
+
+    @property
+    def descripcion(self):
+        if self.tipo in self.DESCRIPCIONES:
+            return self.DESCRIPCIONES[self.tipo]
+        if self.tipo.startswith('resultado_'):
+            return 'Actualización del estado del pago'
+        if self.tipo.startswith('reembolso'):
+            return 'Reembolso'
+        return 'Actualización del pago'
 
     def __str__(self):
         # Hora de Chile (la base guarda UTC)
