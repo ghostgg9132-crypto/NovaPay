@@ -64,8 +64,32 @@ if NOVAPAY_URL_BASE and NOVAPAY_URL_BASE not in CSRF_TRUSTED_ORIGINS:
 
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_AGE = 60 * 60 * 8
+CSRF_COOKIE_HTTPONLY = True          # ningún JavaScript del sitio necesita leerla
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+
+# Ruta del administrador de Django. En producción usa una ruta difícil de adivinar
+# (deploy/actualizar.sh la genera sola): NOVAPAY_ADMIN_URL=gestion-xxxxxxxx
+NOVAPAY_ADMIN_URL = (_env('NOVAPAY_ADMIN_URL') or 'admin').strip('/') + '/'
+
+# Content Security Policy: el navegador solo ejecuta los scripts de NovaPay (con nonce)
+# y los que esos scripts cargan (el antifraude de Mercado Pago). Nada de código en línea.
+from django.utils.csp import CSP  # noqa: E402
+
+_MERCADOPAGO = ['https://*.mercadopago.com', 'https://*.mercadolibre.com', 'https://*.mercadopago.cl']
+SECURE_CSP = {
+    'default-src': [CSP.SELF],
+    'script-src': [CSP.SELF, CSP.NONCE, CSP.STRICT_DYNAMIC],
+    'style-src': [CSP.SELF, 'https://fonts.googleapis.com'],
+    'font-src': [CSP.SELF, 'https://fonts.gstatic.com'],
+    'img-src': [CSP.SELF, 'data:', *_MERCADOPAGO],
+    'connect-src': [CSP.SELF, *_MERCADOPAGO],
+    'frame-src': [*_MERCADOPAGO],
+    'object-src': [CSP.NONE],
+    'base-uri': [CSP.SELF],
+    'frame-ancestors': [CSP.NONE],
+}
+NOVAPAY_PERMISSIONS_POLICY = 'camera=(), microphone=(), geolocation=(), usb=(), payment=()'
 
 if not DEBUG:
     SESSION_COOKIE_SECURE = True
@@ -100,6 +124,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'django.middleware.csp.ContentSecurityPolicyMiddleware',
+    'config.seguridad.CabecerasSeguridadMiddleware',
 ]
 
 # Rutas principales
@@ -116,6 +142,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'django.template.context_processors.csp',
                 'pagos.contexto.novapay',
             ],
         },
@@ -205,6 +232,7 @@ LANGUAGE_CODE = 'es-cl'
 TIME_ZONE = 'America/Santiago'
 USE_I18N = True
 USE_TZ = True
+FORMAT_MODULE_PATH = ['config.formatos']   # miles con punto ($32.000), como se escribe en Chile
 
 # Archivos estáticos
 STATIC_URL = 'static/'
