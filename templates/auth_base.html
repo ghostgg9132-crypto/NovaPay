@@ -1,29 +1,27 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {% include "_cabeza.html" %}
   <title>{% block title %}NovaPay{% endblock %}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{% static 'styles.css' %}">
 </head>
-<body class="auth-page">
-  <header class="auth-header">
-    <a class="brand" href="{% url 'inicio' %}">
-      <span class="brand-mark">N</span> nova<span>pay</span>
-    </a>
+<body>
+  <header class="cabecera">
+    <div class="cabecera-int">
+      {% include "_marca.html" %}
+      <nav class="menu abierto-siempre" aria-label="Cuenta">{% block cabecera_enlace %}<a href="{% url 'inicio' %}">← Inicio</a>{% endblock %}</nav>
+    </div>
   </header>
-  <main class="auth-main">
+
+  <main class="auth-main" id="contenido">
     <section class="auth-card">
       {% for message in messages %}
         <div class="form-message {{ message.tags }}" role="alert">{{ message }}</div>
       {% endfor %}
       {% block content %}{% endblock %}
-      <a class="back-home" href="{% url 'login' %}">← Volver a iniciar sesión</a>
+      {% block pie_tarjeta %}<a class="back-home" href="{% url 'login' %}">Volver a iniciar sesión</a>{% endblock %}
     </section>
   </main>
+
+  <script src="{% static 'app.js' %}" nonce="{{ csp_nonce }}" defer></script>
 </body>
 </html>

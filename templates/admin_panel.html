@@ -1,335 +1,256 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Administración | NovaPay</title>
-    <link rel="stylesheet" href="{% static 'styles.css' %}">
-    <style>
-        body { margin:0; background:#f3f5fa; color:#172033; font-family:'DM Sans',sans-serif; }
-        .admin-header { background:#101827; color:white; padding:20px 5%; display:flex; justify-content:space-between; align-items:center; }
-        .admin-brand { color:white; text-decoration:none; font-size:25px; font-weight:800; }
-        .admin-brand span { color:#55d6be; }
-        .admin-header a.logout { color:white; text-decoration:none; }
-        .admin-container { width:90%; max-width:1300px; margin:35px auto; }
-        .admin-welcome h1 { margin:0 0 8px; font-size:30px; }
-        .admin-welcome p { color:#718096; }
-        .admin-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:18px; margin:25px 0; }
-        .admin-card { background:white; padding:23px; border-radius:15px; box-shadow:0 5px 22px #14213d0b; }
-        .admin-card small { color:#718096; }
-        .admin-card h2 { font-size:28px; margin:12px 0 5px; }
-        .admin-section { background:white; padding:25px; border-radius:15px; margin-bottom:22px; box-shadow:0 5px 22px #14213d0b; }
-        .admin-section h2 { font-size:20px; margin:0 0 20px; }
-        .admin-table { width:100%; border-collapse:collapse; }
-        .admin-table th,.admin-table td { padding:14px 10px; text-align:left; border-bottom:1px solid #edf0f5; font-size:13px; }
-        .admin-table th { color:#718096; }
-        .admin-button { display:inline-block; padding:11px 17px; background:#101827; color:white; border-radius:8px; text-decoration:none; font-size:13px; }
-        .admin-notice { background:#fff4dc; color:#805b00; padding:15px; border-radius:10px; font-size:13px; }
-        .admin-footer { text-align:center; padding:25px; color:#8993a4; font-size:12px; }
-        .admin-ok { background:#e6f7ef; color:#176b4a; padding:3px 9px; border-radius:20px; font-size:12px; font-weight:700; }
-        .admin-off { background:#eef0f4; color:#6b7385; padding:3px 9px; border-radius:20px; font-size:12px; font-weight:700; }
-        .admin-warn { background:#fff4dc; color:#805b00; padding:3px 9px; border-radius:20px; font-size:12px; font-weight:700; }
-        .admin-mini { display:inline; }
-        .admin-mini button { border:0; border-radius:7px; padding:7px 11px; font-size:12px; font-weight:700; cursor:pointer; }
-        .btn-aprobar { background:#1f9d6b; color:#fff; }
-        .btn-suspender { background:#eef0f4; color:#a33; }
-        .btn-liquidar { background:#101827; color:#fff; }
-        .admin-msg { background:#e6f7ef; color:#176b4a; padding:13px 15px; border-radius:10px; margin-bottom:12px; font-size:14px; }
-        .admin-msg.error { background:#fde8ea; color:#a33; }
-        .admin-grid2 { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
-        @media(max-width:850px) { .admin-grid2 { grid-template-columns:1fr; } }
-        @media(max-width:850px) { .admin-stats { grid-template-columns:repeat(2,1fr); } }
-        @media(max-width:520px) {
-            .admin-header { align-items:flex-start; flex-direction:column; gap:15px; }
-            .admin-stats { grid-template-columns:1fr; }
-            .admin-container { width:92%; }
-            .admin-table { min-width:650px; }
-            .admin-table-scroll { overflow-x:auto; }
-        }
-    </style>
-</head>
-<body>
+{% extends "base.html" %}
 
-<header class="admin-header">
-    <a href="{% url 'admin_panel' %}" class="admin-brand">N nova<span>pay</span></a>
-    <div>
-        <a href="/admin/" style="color:#55d6be;text-decoration:none">Administración avanzada</a>
-        &nbsp; | &nbsp;
-        <span>{{ request.user.email }}</span>
-        &nbsp; | &nbsp;
-        <form method="POST" action="{% url 'logout' %}" class="logout-form">
-            {% csrf_token %}
-            <button type="submit" class="link-button logout">Cerrar sesión</button>
-        </form>
+{% block title %}Administración | NovaPay{% endblock %}
+
+{% block content %}
+<div class="encabezado">
+  <div>
+    <span class="volanta">Administración</span>
+    <h1>Operación de NovaPay</h1>
+    <p>Comercios por aprobar, pagos en revisión y transferencias pendientes.</p>
+  </div>
+  {% if request.user.is_staff %}<a class="boton borde" href="{% url 'admin:index' %}">Registros detallados</a>{% endif %}
+</div>
+
+<section class="cifras" aria-label="Cifras generales">
+  <div class="cifra destacada">
+    <small>Requieren atención</small>
+    <strong>{{ pagos_en_revision|length|add:reembolsos_en_proceso }}</strong>
+    <span>{{ pagos_en_revision|length }} en revisión · {{ reembolsos_en_proceso }} reembolso{{ reembolsos_en_proceso|pluralize }}{% if usdt_sin_cobro %} · {{ usdt_sin_cobro }} cripto sin cobro{% endif %}</span>
+  </div>
+  <div class="cifra">
+    <small>Comercios</small>
+    <strong>{{ total_comercios }}</strong>
+    <span>{{ comercios_pendientes|length }} por aprobar</span>
+  </div>
+  {% for fila in totales_30_dias %}
+    <div class="cifra">
+      <small>Últimos 30 días ({{ fila.moneda }})</small>
+      <strong>{{ fila.volumen|floatformat:"0g" }}</strong>
+      <span>{{ fila.cantidad }} pago{{ fila.cantidad|pluralize }} · comisiones {{ fila.comisiones|floatformat:"0g" }}</span>
     </div>
-</header>
+  {% empty %}
+    <div class="cifra">
+      <small>Últimos 30 días</small>
+      <strong>0</strong>
+      <span>Sin pagos aprobados</span>
+    </div>
+  {% endfor %}
+  <div class="cifra">
+    <small>Comisión</small>
+    <strong>{{ comision_porcentaje }}%</strong>
+    <span>para cobros nuevos</span>
+  </div>
+</section>
 
-<main class="admin-container">
+{% if comercios_pendientes %}
+<section class="hoja">
+  <h2>Comercios por aprobar</h2>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Comercio</th><th>RUT</th><th>Correo</th><th>Teléfono</th><th>Registrado</th><th></th></tr></thead>
+      <tbody>
+      {% for c in comercios_pendientes %}
+        <tr>
+          <td>{{ c.nombre_comercio|default:"Sin nombre" }}</td>
+          <td class="mono">{{ c.rut|default:"—" }}</td>
+          <td>{{ c.email }}</td>
+          <td>{{ c.telefono|default:"—" }}</td>
+          <td>{{ c.date_joined|date:"d/m/Y H:i" }}</td>
+          <td>
+            <form method="POST" class="form-linea">
+              {% csrf_token %}
+              <input type="hidden" name="comercio" value="{{ c.pk }}">
+              <button type="submit" name="accion" value="aprobar" class="boton exito chico">Aprobar</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 
-    <section class="admin-welcome">
-        <h1>Panel de administración</h1>
-        <p>Control general de NovaPay: comercios, pagos, comisiones y liquidaciones.</p>
-    </section>
+{% if pagos_en_revision %}
+<section class="hoja">
+  <h2>Pagos que requieren revisión</h2>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Fecha</th><th>Comercio</th><th>Medio</th><th>Cobrado</th><th>Estado</th><th>Motivo</th></tr></thead>
+      <tbody>
+      {% for t in pagos_en_revision %}
+        <tr>
+          <td>{% if request.user.is_staff %}<a class="enlace" href="{% url 'admin:pagos_transaccion_change' t.pk %}">{{ t.creado|date:"d/m H:i" }}</a>{% else %}{{ t.creado|date:"d/m H:i" }}{% endif %}</td>
+          <td>{{ t.enlace.comercio.nombre_comercio|default:t.enlace.comercio.email }}</td>
+          <td>{{ t.nombre_proveedor }}</td>
+          <td class="monto">{{ t.monto_cobrado_texto }}</td>
+          <td><span class="estado {{ t.estado }}">{{ t.get_estado_display }}</span></td>
+          <td>{{ t.detalle_estado }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
 
-    {% for message in messages %}
-        <div class="admin-msg {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>
-    {% endfor %}
-
-    <section class="admin-stats">
-        <article class="admin-card">
-            <small>Comercios</small>
-            <h2>{{ total_comercios }}</h2>
-            <small>{{ comercios_pendientes|length }} por aprobar</small>
-        </article>
-        {% for fila in totales_30_dias %}
-        <article class="admin-card">
-            <small>Cobrado últimos 30 días ({{ fila.moneda }})</small>
-            <h2>{{ fila.volumen|floatformat:"0g" }}</h2>
-            <small>{{ fila.cantidad }} pago{{ fila.cantidad|pluralize }} · comisiones {{ fila.comisiones|floatformat:"0g" }}</small>
-        </article>
-        {% empty %}
-        <article class="admin-card">
-            <small>Cobrado últimos 30 días</small>
-            <h2>0</h2>
-            <small>Sin pagos aprobados todavía</small>
-        </article>
-        {% endfor %}
-        <article class="admin-card">
-            <small>Comisión NovaPay</small>
-            <h2>{{ comision_porcentaje }}%</h2>
-            <small>Para cobros nuevos</small>
-        </article>
-        <article class="admin-card">
-            <small>Requieren atención</small>
-            <h2>{{ pagos_en_revision|length|add:reembolsos_en_proceso }}</h2>
-            <small>{{ pagos_en_revision|length }} en revisión · {{ reembolsos_en_proceso }} reembolso{{ reembolsos_en_proceso|pluralize }} en proceso{% if usdt_sin_cobro %} · {{ usdt_sin_cobro }} USDT sin cobro{% endif %}</small>
-        </article>
-    </section>
-
-    {% if comercios_pendientes %}
-    <section class="admin-section">
-        <h2>Comercios por aprobar</h2>
-        <div class="admin-table-scroll">
-            <table class="admin-table">
-                <thead><tr><th>Comercio</th><th>RUT</th><th>Correo</th><th>Teléfono</th><th>Registrado</th><th></th></tr></thead>
-                <tbody>
-                {% for c in comercios_pendientes %}
-                    <tr>
-                        <td>{{ c.nombre_comercio|default:"Sin nombre" }}</td>
-                        <td>{{ c.rut|default:"—" }}</td>
-                        <td>{{ c.email }}</td>
-                        <td>{{ c.telefono|default:"—" }}</td>
-                        <td>{{ c.date_joined|date:"d/m/Y H:i" }}</td>
-                        <td>
-                            <form method="POST" class="admin-mini">
-                                {% csrf_token %}
-                                <input type="hidden" name="comercio" value="{{ c.pk }}">
-                                <button type="submit" name="accion" value="aprobar" class="btn-aprobar">Aprobar</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
+<div class="dos-columnas mt">
+  <section class="hoja">
+    <h2>Saldo por liquidar</h2>
+    {% if saldo_por_comercio %}
+      <div class="table-container">
+        <table class="tabla">
+          <thead><tr><th>Comercio</th><th>Saldo</th><th></th></tr></thead>
+          <tbody>
+          {% for fila in saldo_por_comercio %}
+            <tr>
+              <td>{{ fila.comercio.nombre_comercio|default:fila.comercio.email }}
+                {% if not fila.comercio.tiene_cuenta_bancaria and not fila.comercio.tiene_billetera %}<br><span class="estado pendiente">Sin datos de abono</span>{% endif %}</td>
+              <td class="monto">{% for s in fila.saldos %}{{ s.total }} {{ s.moneda }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
+              <td>
+                <form method="POST" class="form-linea" data-confirmar="¿Generar la liquidación de este comercio?">
+                  {% csrf_token %}
+                  <input type="hidden" name="comercio" value="{{ fila.comercio.pk }}">
+                  <button type="submit" name="accion" value="liquidar" class="boton chico">Liquidar</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="tenue">No hay saldos pendientes.</p>
     {% endif %}
 
-    {% if pagos_en_revision %}
-    <section class="admin-section">
-        <h2>Pagos que requieren revisión</h2>
-        <div class="admin-table-scroll">
-            <table class="admin-table">
-                <thead><tr><th>Fecha</th><th>Comercio</th><th>Medio</th><th>Cobrado</th><th>Estado</th><th>Motivo</th></tr></thead>
-                <tbody>
-                {% for t in pagos_en_revision %}
-                    <tr>
-                        <td><a href="/admin/pagos/transaccion/{{ t.pk }}/change/">{{ t.creado|date:"d/m H:i" }}</a></td>
-                        <td>{{ t.enlace.comercio.nombre_comercio|default:t.enlace.comercio.email }}</td>
-                        <td>{{ t.proveedor }}</td>
-                        <td>{{ t.monto_cobrado_texto }}</td>
-                        <td>{{ t.get_estado_display }}</td>
-                        <td>{{ t.detalle_estado }}</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-    {% endif %}
-
-    <div class="admin-grid2">
-        <section class="admin-section">
-            <h2>Saldo por liquidar a comercios</h2>
-            {% if saldo_por_comercio %}
-            <table class="admin-table">
-                <thead><tr><th>Comercio</th><th>Saldo</th><th></th></tr></thead>
-                <tbody>
-                {% for fila in saldo_por_comercio %}
-                    <tr>
-                        <td>{{ fila.comercio.nombre_comercio|default:fila.comercio.email }}
-                            {% if not fila.comercio.tiene_cuenta_bancaria and not fila.comercio.tiene_billetera %}<br><small style="color:#b45309">⚠ Sin datos de abono</small>{% endif %}</td>
-                        <td>{% for s in fila.saldos %}{{ s.total }} {{ s.moneda }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</td>
-                        <td>
-                            <form method="POST" class="admin-mini" onsubmit="return confirm('¿Generar la liquidación de este comercio?');">
-                                {% csrf_token %}
-                                <input type="hidden" name="comercio" value="{{ fila.comercio.pk }}">
-                                <button type="submit" name="accion" value="liquidar" class="btn-liquidar">Liquidar</button>
-                            </form>
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-            {% else %}
-                <p>No hay saldos pendientes.</p>
-            {% endif %}
-
-            {% if liquidaciones_pendientes %}
-                <h2 style="margin-top:22px">Liquidaciones por transferir</h2>
-                <table class="admin-table">
-                    <tbody>
-                    {% for l in liquidaciones_pendientes %}
-                        <tr>
-                            <td>
-                                <strong>{{ l.comercio.nombre_comercio|default:l.comercio.email }}</strong><br>
-                                <strong>{{ l.monto }} {{ l.moneda }}</strong> · {{ l.creado|date:"d/m/Y" }}
-                                {% with datos=l.datos_abono|default:l.comercio.datos_abono %}
-                                    {% if datos %}
-                                        <pre class="datos-abono" id="abono-{{ l.pk }}">{{ datos }}
+    {% if liquidaciones_pendientes %}
+      <h2 class="mt">Liquidaciones por transferir</h2>
+      {% for l in liquidaciones_pendientes %}
+        <div class="pila">
+          <div class="fila">
+            <strong>{{ l.comercio.nombre_comercio|default:l.comercio.email }}</strong>
+            <span class="monto">{{ l.monto }} {{ l.moneda }} · {{ l.creado|date:"d/m/Y" }}</span>
+          </div>
+          {% with datos=l.datos_abono|default:l.comercio.datos_abono %}
+            {% if datos %}
+              <pre class="datos-abono" id="abono-{{ l.pk }}">{{ datos }}
 Monto: {{ l.monto }} {{ l.moneda }}</pre>
-                                        <button type="button" class="admin-mini" onclick="navigator.clipboard.writeText(document.getElementById('abono-{{ l.pk }}').innerText);this.textContent='Copiado ✓'">Copiar datos</button>
-                                    {% else %}
-                                        <p style="color:#b45309">⚠ El comercio no ingresó datos de abono. Pídeselos ({{ l.comercio.email }}).</p>
-                                    {% endif %}
-                                {% endwith %}
-                            </td>
-                            <td>
-                                <form method="POST" class="admin-mini" onsubmit="return confirm('¿Confirmas que ya transferiste {{ l.monto }} {{ l.moneda }}?');">
-                                    {% csrf_token %}
-                                    <input type="hidden" name="liquidacion" value="{{ l.pk }}">
-                                    <input type="text" name="referencia" placeholder="N° de transferencia" required maxlength="150">
-                                    <button type="submit" name="accion" value="marcar_transferida" class="btn-liquidar">Marcar transferida</button>
-                                </form>
-                            </td>
-                        </tr>
-                    {% endfor %}
-                    </tbody>
-                </table>
+              <div><button type="button" class="boton borde chico" data-copiar-de="#abono-{{ l.pk }}">Copiar datos</button></div>
+            {% else %}
+              <p class="aviso alerta">El comercio no ingresó datos de abono. Pídeselos a {{ l.comercio.email }}.</p>
             {% endif %}
-        </section>
+          {% endwith %}
+          <form method="POST" class="form-linea" data-confirmar="¿Confirmas que ya transferiste {{ l.monto }} {{ l.moneda }}?">
+            {% csrf_token %}
+            <input type="hidden" name="liquidacion" value="{{ l.pk }}">
+            <input type="text" name="referencia" class="campo" placeholder="N° de transferencia" required maxlength="150">
+            <button type="submit" name="accion" value="marcar_transferida" class="boton chico">Marcar transferida</button>
+          </form>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </section>
 
-        <section class="admin-section">
-            <h2>Medios de pago</h2>
-            <table class="admin-table">
-                <tbody>
-                {% for proveedor, activo in proveedores %}
-                    <tr>
-                        <td><strong>{{ proveedor.nombre }}</strong></td>
-                        <td>{% if activo %}<span class="admin-ok">ACTIVO{% if proveedor.es_prueba %} · PRUEBAS{% endif %}</span>{% else %}<span class="admin-off">SIN CONFIGURAR</span>{% endif %}</td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-
-            <h2 style="margin-top:22px">Totales históricos</h2>
-            <table class="admin-table">
-                <thead><tr><th>Moneda</th><th>Pagos</th><th>Volumen</th><th>Comisiones</th></tr></thead>
-                <tbody>
-                {% for fila in totales_historicos %}
-                    <tr><td>{{ fila.moneda }}</td><td>{{ fila.cantidad }}</td><td>{{ fila.volumen }}</td><td>{{ fila.comisiones }}</td></tr>
-                {% empty %}
-                    <tr><td colspan="4">Sin pagos aprobados todavía.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </section>
+  <section class="hoja">
+    <h2>Medios de pago</h2>
+    <div class="table-container">
+      <table class="tabla">
+        <tbody>
+        {% for proveedor, activo in proveedores %}
+          <tr>
+            <td><strong>{{ proveedor.nombre }}</strong></td>
+            <td>{% if activo %}<span class="estado aprobada">Activo{% if proveedor.es_prueba %} · pruebas{% endif %}</span>{% else %}<span class="estado">Sin configurar</span>{% endif %}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
     </div>
 
-    <section class="admin-section">
-        <h2>Últimas transacciones</h2>
-        <div class="admin-table-scroll">
-            <table class="admin-table">
-                <thead><tr><th>Fecha</th><th>Comercio</th><th>Cobro</th><th>Medio</th><th>Cobrado</th><th>Comisión</th><th>Estado</th></tr></thead>
-                <tbody>
-                {% for t in ultimas_transacciones %}
-                    <tr>
-                        <td><a href="/admin/pagos/transaccion/{{ t.pk }}/change/">{{ t.creado|date:"d/m H:i" }}</a></td>
-                        <td>{{ t.enlace.comercio.nombre_comercio|default:t.enlace.comercio.email }}</td>
-                        <td>{{ t.enlace.descripcion }}</td>
-                        <td>{{ t.proveedor }}</td>
-                        <td>{{ t.monto_cobrado_texto }}</td>
-                        <td>{{ t.comision }} {{ t.moneda }}</td>
-                        <td>
-                            {% if t.estado == 'aprobada' %}<span class="admin-ok">Aprobada</span>
-                            {% elif t.estado == 'pendiente' %}<span class="admin-warn">Pendiente</span>
-                            {% else %}<span class="admin-off">{{ t.get_estado_display }}</span>{% endif %}
-                            {% if t.es_prueba %}<span class="admin-off">prueba</span>{% endif %}
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="7">Todavía no hay transacciones.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
+    <h2 class="mt">Totales históricos</h2>
+    <div class="table-container">
+      <table class="tabla">
+        <thead><tr><th>Moneda</th><th>Pagos</th><th>Volumen</th><th>Comisiones</th></tr></thead>
+        <tbody>
+        {% for fila in totales_historicos %}
+          <tr><td>{{ fila.moneda }}</td><td>{{ fila.cantidad }}</td><td class="monto">{{ fila.volumen }}</td><td class="monto">{{ fila.comisiones }}</td></tr>
+        {% empty %}
+          <tr><td colspan="4" class="vacio">Sin pagos aprobados todavía.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
 
-    <section class="admin-section">
-        <h2>Restablecer contraseña de un usuario</h2>
-        <p style="color:#718096;margin-top:-10px">Genera un link de un solo uso (24 horas) para que el usuario cree una contraseña nueva. Útil mientras el correo del sistema no esté configurado.</p>
-        <form method="POST" style="display:flex;gap:10px;flex-wrap:wrap">
-            {% csrf_token %}
-            <input type="email" name="email" placeholder="correo del usuario" required
-                   style="flex:1;min-width:220px;padding:10px;border:1px solid #dde2ea;border-radius:8px">
-            <button type="submit" name="accion" value="link_clave" class="admin-mini btn-liquidar"
-                    style="border:0;border-radius:8px;padding:10px 16px;font-weight:700;cursor:pointer;background:#101827;color:#fff">Generar link</button>
-        </form>
-    </section>
+<section class="hoja">
+  <h2>Últimos pagos</h2>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Fecha</th><th>Comercio</th><th>Cobro</th><th>Medio</th><th>Cobrado</th><th>Comisión</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for t in ultimas_transacciones %}
+        <tr>
+          <td>{% if request.user.is_staff %}<a class="enlace" href="{% url 'admin:pagos_transaccion_change' t.pk %}">{{ t.creado|date:"d/m H:i" }}</a>{% else %}{{ t.creado|date:"d/m H:i" }}{% endif %}</td>
+          <td>{{ t.enlace.comercio.nombre_comercio|default:t.enlace.comercio.email }}</td>
+          <td>{{ t.enlace.descripcion }}</td>
+          <td>{{ t.nombre_proveedor }}</td>
+          <td class="monto">{{ t.monto_cobrado_texto }}</td>
+          <td class="monto">{{ t.comision }} {{ t.moneda }}</td>
+          <td><span class="estado {{ t.estado }}">{{ t.get_estado_display }}</span>{% if t.es_prueba %} <span class="aviso-prueba">prueba</span>{% endif %}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="7" class="vacio">Todavía no hay pagos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 
-    <section class="admin-section">
-        <h2>Comercios</h2>
-        <div class="admin-table-scroll">
-            <table class="admin-table">
-                <thead><tr><th>Comercio</th><th>RUT</th><th>Correo</th><th>Estado</th><th></th></tr></thead>
-                <tbody>
-                {% for c in comercios %}
-                    <tr>
-                        <td>{{ c.nombre_comercio|default:"Sin nombre" }}</td>
-                        <td>{{ c.rut|default:"—" }}</td>
-                        <td>{{ c.email }}</td>
-                        <td>
-                            {% if not c.is_active %}<span class="admin-off">Desactivado</span>
-                            {% elif c.aprobado %}<span class="admin-ok">Aprobado</span>
-                            {% else %}<span class="admin-warn">En revisión</span>{% endif %}
-                        </td>
-                        <td>
-                            <form method="POST" class="admin-mini">
-                                {% csrf_token %}
-                                <input type="hidden" name="comercio" value="{{ c.pk }}">
-                                {% if c.aprobado %}
-                                    <button type="submit" name="accion" value="suspender" class="btn-suspender"
-                                            onclick="return confirm('¿Suspender este comercio? Dejará de poder cobrar.');">Suspender</button>
-                                {% else %}
-                                    <button type="submit" name="accion" value="aprobar" class="btn-aprobar">Aprobar</button>
-                                {% endif %}
-                            </form>
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="5">Todavía no hay comercios registrados.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
+<div class="dos-columnas mt">
+  <section class="hoja">
+    <h2>Link para cambiar contraseña</h2>
+    <p class="tenue">Genera un link de un solo uso (24 horas) para que un usuario cree una contraseña nueva.</p>
+    <form method="POST" class="copiar">
+      {% csrf_token %}
+      <input type="email" name="email" class="campo" placeholder="correo del usuario" required>
+      <button type="submit" name="accion" value="link_clave" class="boton">Generar link</button>
+    </form>
+  </section>
 
-</main>
-
-<footer class="admin-footer">
-    © 2026 NovaPay · Panel administrativo
-</footer>
-
-</body>
-</html>
+  <section class="hoja">
+    <h2>Comercios</h2>
+    <div class="table-container">
+      <table class="tabla">
+        <thead><tr><th>Comercio</th><th>Estado</th><th></th></tr></thead>
+        <tbody>
+        {% for c in comercios %}
+          <tr>
+            <td>{{ c.nombre_comercio|default:"Sin nombre" }}<br><span class="tenue">{{ c.email }} · {{ c.rut|default:"sin RUT" }}</span></td>
+            <td>
+              {% if not c.is_active %}<span class="estado">Desactivado</span>
+              {% elif c.aprobado %}<span class="estado aprobada">Aprobado</span>
+              {% else %}<span class="estado pendiente">En revisión</span>{% endif %}
+            </td>
+            <td>
+              <form method="POST" class="form-linea">
+                {% csrf_token %}
+                <input type="hidden" name="comercio" value="{{ c.pk }}">
+                {% if c.aprobado %}
+                  <button type="submit" name="accion" value="suspender" class="boton borde chico"
+                          data-confirmar="¿Suspender este comercio? Dejará de poder cobrar.">Suspender</button>
+                {% else %}
+                  <button type="submit" name="accion" value="aprobar" class="boton exito chico">Aprobar</button>
+                {% endif %}
+              </form>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="3" class="vacio">Todavía no hay comercios.</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,253 +1,170 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="NovaPay: plataforma de pagos para comercios y clientes.">
-  <title>NovaPay | Pagos sin fronteras</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-
-  <link rel="stylesheet" href="{% static 'styles.css' %}">
+  {% include "_cabeza.html" %}
+  <meta name="description" content="NovaPay: links de cobro para comercios en Chile. Tu cliente paga con tarjeta, transferencia o cripto, y tú recibes en pesos.">
+  <title>NovaPay · Links de cobro para comercios en Chile</title>
 </head>
-<body>
+<body class="portada">
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-  <header class="topbar">
-    <a class="brand" href="{% url 'inicio' %}">
-      <span class="brand-mark">N</span> nova<span>pay</span>
-    </a>
-
-    <nav class="nav-links">
-      <a href="#soluciones">Soluciones</a>
-      <a href="#medios">Medios de pago</a>
-      <a href="#comisiones">Comisiones</a>
-    </nav>
-
-    <div class="nav-actions">
-      <a class="login-link" href="{% url 'login' %}">Iniciar sesión</a>
-      <a class="nav-cta" href="{% url 'registro' %}">Crear cuenta ↗️</a>
+  <header class="cabecera">
+    <div class="cabecera-int">
+      {% include "_marca.html" %}
+      <button type="button" class="menu-boton" data-menu-boton aria-controls="menu" aria-expanded="false">Menú</button>
+      <nav class="menu" id="menu" aria-label="Principal">
+        <a href="#como-funciona">Cómo funciona</a>
+        <a href="#medios">Medios de pago</a>
+        <a href="#precio">Precio</a>
+        <span class="separador" aria-hidden="true"></span>
+        {% if user.is_authenticated %}
+          <a class="boton chico" href="{% url 'panel' %}">Ir a mi panel</a>
+        {% else %}
+          <a href="{% url 'login' %}">Iniciar sesión</a>
+          <a class="boton chico" href="{% url 'registro' %}">Crear cuenta</a>
+        {% endif %}
+      </nav>
     </div>
-
-    <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
   </header>
 
-  <main>
+  <main id="contenido">
 
     <section class="hero">
-      <div class="hero-copy">
-        <div class="eyebrow">
-          <span class="pulse"></span>
-          PAGOS PARA UN MUNDO SIN FRONTERAS
+      <div class="contenedor hero-grid">
+        <div>
+          <span class="volanta">Cobros para comercios en Chile</span>
+          <h1>Mándale un link.<br><em>Cóbrale</em> en pesos.</h1>
+          <p class="hero-texto">
+            Creas el cobro, lo envías por WhatsApp o lo muestras en un QR, y tu cliente
+            paga con tarjeta, transferencia o cripto. Antes de marcarlo como pagado, confirmamos
+            cada pago con el medio de pago.
+          </p>
+          <div class="hero-acciones">
+            <a class="boton cobre" href="{% url 'registro' %}">Registrar mi comercio</a>
+            <a class="boton borde" href="#como-funciona">Ver cómo funciona</a>
+          </div>
+          <div class="hero-datos">
+            <div><b>{{ novapay_comision }}%</b>por pago aprobado</div>
+            <div><b>$0</b>mensualidad</div>
+            <div><b>CLP · USD</b>monedas de cobro</div>
+          </div>
         </div>
 
-        <h1>Tu negocio.<br><span>Sin límites.</span></h1>
-
-        <p class="hero-text">
-          Una plataforma para gestionar cobros, conectar distintos medios de pago y vender a clientes de diferentes países desde un solo lugar.
-        </p>
-
-        <div class="hero-actions">
-          <a class="button button-primary" href="{% url 'registro' %}">
-            Crear mi cuenta ↗️
-          </a>
-          <a class="text-link" href="#soluciones">
-            Conocer la plataforma ↓
-          </a>
-        </div>
-
-        <div class="hero-note">
-          <span class="note-check">✓</span>
-          Una experiencia de pago simple para tus clientes.
-        </div>
-      </div>
-
-      <div class="hero-visual">
-        <div class="orb orb-one"></div>
-        <div class="orb orb-two"></div>
-
-        <div class="dashboard-card">
-          <div class="dash-top">
-            <div>
-              <span class="dash-label">TU PANEL NOVAPAY</span>
-              <h3>Resumen de pagos</h3>
+        <div aria-label="Ejemplo de comprobante">
+          <article class="comprobante">
+            <div class="comprobante-cab">
+              {% include "_marca.html" %}
+              <span>EJEMPLO</span>
             </div>
-            <span class="live-dot">● EN LÍNEA</span>
-          </div>
-
-          <div class="balance-label">Volumen procesado</div>
-          <div class="balance">$ 8.450.000 <small>CLP</small></div>
-
-          <div class="balance-foot">
-            <span class="trend">↗️ Ejemplo de panel</span>
-            <span>Últimos 30 días</span>
-          </div>
-
-          <div class="chart">
-            <div class="chart-bars">
-              <i style="height:35%"></i>
-              <i style="height:52%"></i>
-              <i style="height:43%"></i>
-              <i style="height:68%"></i>
-              <i style="height:55%"></i>
-              <i style="height:82%"></i>
-              <i style="height:72%"></i>
-              <i style="height:100%"></i>
-              <i style="height:78%"></i>
-              <i style="height:90%"></i>
-              <i style="height:70%"></i>
-              <i style="height:96%"></i>
-            </div>
-            <div class="chart-days">
-              <span>LUN</span><span>MAR</span><span>MIÉ</span>
-              <span>JUE</span><span>VIE</span><span>SÁB</span><span>DOM</span>
-            </div>
-          </div>
-
-          <div class="dash-divider"></div>
-
-          {% for medio in novapay_medios|slice:":3" %}
-          <div class="payment-row">
-            <span class="payment-icon {% if medio.metodo == 'criptomoneda' %}crypto-icon{% else %}card-icon{% endif %}">{% if medio.metodo == 'criptomoneda' %}₿{% else %}▰{% endif %}</span>
-            <div><b>{{ medio.nombre }}</b><small>{{ medio.descripcion|truncatechars:42 }}</small></div>
-            <strong>Activo</strong>
-          </div>
-          {% empty %}
-          <div class="payment-row">
-            <span class="payment-icon card-icon">▰</span>
-            <div><b>Tarjetas</b><small>Crédito y débito</small></div>
-            <strong>Activo</strong>
-          </div>
-          {% endfor %}
+            <span class="sello" aria-hidden="true">PAGADO</span>
+            <h3>Torta tres leches, 2 kg</h3>
+            <p class="tenue">Pastelería del barrio · Ñuñoa</p>
+            <div class="comprobante-monto">${{ ejemplo_monto|floatformat:"0g" }} <small>CLP</small></div>
+            <div class="renglon"><span>Medio de pago</span><span>Tarjeta de débito</span></div>
+            <div class="renglon"><span>Comisión NovaPay ({{ novapay_comision }}%)</span><span>−${{ ejemplo_comision|floatformat:"0g" }}</span></div>
+            <div class="renglon total"><span>Recibes</span><span>${{ ejemplo_recibes|floatformat:"0g" }}</span></div>
+            <p class="comprobante-nota">Así ve el comercio cada pago en su panel.</p>
+          </article>
         </div>
+      </div>
+    </section>
 
-        <div class="floating-chip">
-          <span class="chip-icon">↗️</span>
-          <div>
-            <b>Un solo panel</b>
-            <small>Control centralizado</small>
+    <section class="seccion" id="como-funciona">
+      <div class="contenedor">
+        <div class="seccion-cab">
+          <h2>Tres pasos, sin integrar nada.</h2>
+          <p>No necesitas una página web ni contratar a cada medio de pago por separado. Nos encargamos de eso y te transferimos lo que vendiste.</p>
+        </div>
+        <div class="pasos">
+          <div class="paso">
+            <span class="paso-num">01</span>
+            <h3>Creas el cobro</h3>
+            <p>Escribes el concepto y el monto, en pesos o en dólares. Si quieres, le pones fecha de vencimiento.</p>
+          </div>
+          <div class="paso">
+            <span class="paso-num">02</span>
+            <h3>Tu cliente paga</h3>
+            <p>Le mandas el link o le muestras el QR. Paga desde el celular con el medio que prefiera y recibe su comprobante.</p>
+          </div>
+          <div class="paso">
+            <span class="paso-num">03</span>
+            <h3>Te transferimos</h3>
+            <p>Ves el pago aprobado en tu panel y lo recibes en tu cuenta bancaria o billetera, ya descontada la comisión.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <section class="trust-strip">
-      <span>DISEÑADA PARA CONECTAR</span>
-      <div>
-        <b>Chile</b><i>•</i>
-        <b>Latinoamérica</b><i>•</i>
-        <b>Mercados internacionales</b>
-      </div>
-    </section>
-
-    <section class="section" id="soluciones">
-      <div class="section-heading">
-        <div class="eyebrow">UNA PLATAFORMA, MUCHAS POSIBILIDADES</div>
-        <h2>Cobra de forma simple.<br><span>Administra con claridad.</span></h2>
-        <p>Una plataforma pensada para comercios que quieren gestionar sus cobros desde un mismo lugar.</p>
-      </div>
-
-      <div class="feature-grid">
-        <article class="feature-card">
-          <div class="feature-symbol">↗️</div>
-          <h3>Links de pago</h3>
-          <p>Crea links de cobro en segundos y compártelos por WhatsApp, correo, redes sociales o con un código QR.</p>
-          <span class="tag">DISPONIBLE</span>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-symbol">◎</div>
-          <h3>Varios medios de pago</h3>
-          <p>Tus clientes pagan con tarjetas de crédito y débito, saldo Mercado Pago y criptomonedas, según los medios activos.</p>
-          <span class="tag">DISPONIBLE</span>
-        </article>
-
-        <article class="feature-card">
-          <div class="feature-symbol">▤</div>
-          <h3>Panel de control</h3>
-          <p>Consulta tus pagos, comisiones, saldo por liquidar y reembolsos desde tu cuenta, en tiempo real.</p>
-          <span class="tag">DISPONIBLE</span>
-        </article>
-      </div>
-    </section>
-
-    <section class="payment-section" id="medios">
-      <div>
-        <div class="eyebrow">MÉTODOS DE PAGO</div>
-        <h2>Distintas formas<br>de <span>pagar y cobrar.</span></h2>
-        <p>Tu cliente elige cómo pagar. Todos los pagos se confirman directamente con el proveedor antes de aprobarse.</p>
-      </div>
-
-      <div class="method-list">
-        <div class="method">
-          <span class="method-symbol">▰</span>
-          <div><b>Tarjetas y Mercado Pago</b><small>Crédito, débito (RedCompra) y saldo en cuenta Mercado Pago</small></div>
-          <span class="method-arrow">↗️</span>
+    <section class="seccion" id="medios">
+      <div class="contenedor">
+        <div class="seccion-cab">
+          <h2>Tu cliente elige cómo pagar.</h2>
+          <p>Solo mostramos los medios que están funcionando ahora. Si un medio no está disponible, no aparece en el link.</p>
         </div>
-
-        <div class="method">
-          <span class="method-symbol">⌂</span>
-          <div><b>Transferencias bancarias</b><small>A través de Flow, cuando está habilitado</small></div>
-          <span class="method-arrow">↗️</span>
-        </div>
-
-        <div class="method">
-          <span class="method-symbol">₿</span>
-          <div><b>Criptomonedas</b><small>Binance Pay y USDT por red TRON (TRC-20)</small></div>
-          <span class="method-arrow">↗️</span>
-        </div>
-
-        <div class="method">
-          <span class="method-symbol">＄</span>
-          <div><b>Pesos chilenos y dólares</b><small>Conversión de moneda con tipo de cambio informado</small></div>
-          <span class="method-arrow">↗️</span>
+        <div class="medios-grid">
+          <div class="medios-bloque">
+            <h3>Tarjetas y transferencias</h3>
+            <p>Se cobra en pesos chilenos.</p>
+            <ul>
+              {% for medio in medios_tarjeta %}
+                <li><span>{{ medio.nombre }}</span><small>{{ medio.descripcion }}</small></li>
+              {% empty %}
+                <li><span>Tarjetas de crédito y débito</span><small>Visa, Mastercard, Redcompra</small></li>
+                <li><span>Transferencia bancaria</span><small>Desde la mayoría de los bancos de Chile</small></li>
+              {% endfor %}
+            </ul>
+          </div>
+          <div class="medios-bloque">
+            <h3>Criptomonedas</h3>
+            <p>Se cobra en USDT, USDC o BTC, al dólar o al precio del momento.</p>
+            <ul>
+              {% for medio in medios_cripto %}
+                <li><span>{{ medio.nombre }}</span><small>{{ medio.descripcion }}</small></li>
+              {% empty %}
+                <li><span>Stablecoins</span><small>USDT y USDC en redes de bajo costo</small></li>
+                <li><span>Bitcoin</span><small>Dirección única por cada cobro</small></li>
+              {% endfor %}
+            </ul>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="commission-section" id="comisiones">
-      <div class="commission-copy">
-        <div class="eyebrow">MODELO DE NEGOCIO</div>
-        <h2>Una comisión clara.<br><span>Todo bajo control.</span></h2>
-        <p>Pagas solo por los cobros aprobados. Sin mensualidad ni costos de activación; la comisión se descuenta automáticamente de cada pago.</p>
-      </div>
-
-      <div class="commission-card">
-        <span class="commission-label">COMISIÓN POR COBRO</span>
-        <div class="commission-number">{{ novapay_comision }}<small>%</small></div>
-        <p>Por cada pago aprobado.</p>
-        <div class="commission-line"></div>
-        <div class="commission-foot">
-          <span>Sin costo mensual</span>
-          <span>Sin letra chica</span>
+    <section class="seccion" id="precio">
+      <div class="contenedor precio">
+        <div>
+          <span class="volanta">Precio</span>
+          <div class="precio-cifra">{{ novapay_comision }}<small>%</small></div>
+          <p class="precio-texto">Por cada pago aprobado. Sin mensualidad ni costo de activación. Si un pago se rechaza o se reembolsa, no cobramos comisión.</p>
         </div>
+        <ul class="garantias">
+          <li><div><b>Confirmamos con el medio de pago</b><span>Un pago se aprueba solo cuando el medio de pago lo confirma. Lo que diga el navegador no basta.</span></div></li>
+          <li><div><b>No guardamos datos de tarjetas</b><span>Tu cliente ingresa la tarjeta en la página del medio de pago, no en NovaPay.</span></div></li>
+          <li><div><b>Cripto a billeteras propias</b><span>Para recibir cripto usamos solo direcciones públicas. NovaPay no tiene llaves para mover esos fondos.</span></div></li>
+          <li><div><b>Un cobro, un pago</b><span>Si alguien paga dos veces el mismo link, el pago repetido se devuelve y nunca se liquida dos veces.</span></div></li>
+        </ul>
       </div>
     </section>
 
-    <section class="contact-section" id="contacto">
-      <div>
-        <div class="eyebrow">EL PRIMER PASO</div>
-        <h2>Empieza a cobrar<br><span>con NovaPay.</span></h2>
-        <p>Registra tu comercio. Cuando lo aprobemos, podrás crear tus primeros links de pago.</p>
+    <section class="llamado">
+      <div class="contenedor">
+        <div>
+          <h2>Empieza a cobrar esta semana.</h2>
+          <p>Registra tu comercio. Cuando lo aprobemos, podrás crear tu primer link.</p>
+        </div>
+        <a class="boton" href="{% url 'registro' %}">Registrar mi comercio</a>
       </div>
-
-      <a class="button button-light" href="{% url 'registro' %}">
-        Crear cuenta ↗️
-      </a>
     </section>
 
   </main>
 
-  <footer>
-    <a class="brand footer-brand" href="{% url 'inicio' %}">
-      <span class="brand-mark">N</span> nova<span>pay</span>
-    </a>
-    <p>©️ 2026 NovaPay. Todos los derechos reservados.</p>
-    <span>Pagos procesados de forma segura por Mercado Pago y proveedores autorizados.</span>
+  <footer class="pie">
+    <div class="pie-int">
+      <span>© {% now "Y" %} NovaPay · Cobros para comercios en Chile</span>
+      <span><a href="{% url 'login' %}">Iniciar sesión</a> · <a href="{% url 'registro' %}">Crear cuenta</a></span>
+    </div>
   </footer>
 
-  <script src="{% static 'script.js' %}"></script>
+  <script src="{% static 'app.js' %}" nonce="{{ csp_nonce }}" defer></script>
 </body>
 </html>

@@ -1,60 +1,70 @@
-{% load static %}
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}NovaPay{% endblock %}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'styles.css' %}">
+  {% include "_cabeza.html" %}
+  <title>{% block title %}NovaPay{% endblock %}</title>
+  {% block head %}{% endblock %}
 </head>
 <body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
 
-    <header class="app-header">
-        <nav>
-            <a href="{% url 'inicio' %}" class="logo">Nova<span>Pay</span></a>
+  <header class="cabecera">
+    <div class="cabecera-int">
+      {% include "_marca.html" %}
 
-            <div class="nav-menu">
-                {% if user.is_authenticated %}
-                    <a href="{% url 'panel' %}">Panel</a>
-
-                    {% if user.rol == 'comercio' %}
-                        <a href="{% url 'crear_enlace' %}">Crear cobro</a>
-                        <a href="{% url 'mis_enlaces' %}">Mis cobros</a>
-                        <a href="{% url 'mis_transacciones' %}">Transacciones</a>
-                        <a href="{% url 'mis_liquidaciones' %}">Liquidaciones</a>
-                    {% endif %}
-
-                    <form method="POST" action="{% url 'logout' %}" class="logout-form">
-                        {% csrf_token %}
-                        <button type="submit" class="link-button">Cerrar sesión</button>
-                    </form>
-                {% else %}
-                    <a href="{% url 'login' %}">Iniciar sesión</a>
-                    <a href="{% url 'registro' %}">Crear cuenta</a>
-                {% endif %}
-            </div>
+      {% block menu %}
+      {% with actual=request.resolver_match.url_name %}
+      {% if user.is_authenticated %}
+        <button type="button" class="menu-boton" data-menu-boton aria-controls="menu" aria-expanded="false">Menú</button>
+        <nav class="menu" id="menu" aria-label="Principal">
+          {% if user.rol == 'comercio' %}
+            <a href="{% url 'panel' %}"{% if actual == 'panel' %} aria-current="page"{% endif %}>Resumen</a>
+            <a href="{% url 'mis_enlaces' %}"{% if actual == 'mis_enlaces' or actual == 'detalle_enlace' or actual == 'crear_enlace' %} aria-current="page"{% endif %}>Cobros</a>
+            <a href="{% url 'mis_transacciones' %}"{% if actual == 'mis_transacciones' or actual == 'detalle_transaccion' %} aria-current="page"{% endif %}>Pagos</a>
+            <a href="{% url 'mis_liquidaciones' %}"{% if actual == 'mis_liquidaciones' %} aria-current="page"{% endif %}>Liquidaciones</a>
+            <a href="{% url 'mis_proveedores' %}"{% if actual == 'mis_proveedores' %} aria-current="page"{% endif %}>Medios de pago</a>
+          {% else %}
+            <a href="{% url 'admin_panel' %}"{% if actual == 'admin_panel' %} aria-current="page"{% endif %}>Administración</a>
+            {% if user.is_staff %}<a href="{% url 'admin:index' %}">Registros</a>{% endif %}
+          {% endif %}
+          <span class="separador" aria-hidden="true"></span>
+          <span class="usuario">{{ user.nombre_comercio|default:user.email }}</span>
+          <form method="POST" action="{% url 'logout' %}" class="logout-form">
+            {% csrf_token %}
+            <button type="submit" class="link-button">Salir</button>
+          </form>
         </nav>
-    </header>
+      {% else %}
+        <nav class="menu abierto-siempre" aria-label="Cuenta">
+          <a href="{% url 'login' %}">Iniciar sesión</a>
+          <a class="boton chico" href="{% url 'registro' %}">Crear cuenta</a>
+        </nav>
+      {% endif %}
+      {% endwith %}
+      {% endblock %}
+    </div>
+  </header>
 
-    <main class="app-main">
-        {% if messages %}
-            <div class="mensajes">
-                {% for message in messages %}
-                    <p class="mensaje {{ message.tags }}">{{ message }}</p>
-                {% endfor %}
-            </div>
-        {% endif %}
+  <main class="app-main" id="contenido">
+    {% if messages %}
+      <div class="mensajes" role="status">
+        {% for message in messages %}
+          <p class="mensaje {{ message.tags }}">{{ message }}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
 
-        {% block content %}{% endblock %}
-    </main>
+    {% block content %}{% endblock %}
+  </main>
 
-    <footer class="app-footer">
-        <p>© 2026 NovaPay · Pagos seguros para comercios chilenos.</p>
-    </footer>
+  <footer class="pie">
+    <div class="pie-int">
+      <span>© {% now "Y" %} NovaPay · Cobros para comercios en Chile</span>
+      <span>Cada pago se confirma con el medio de pago antes de aprobarse.</span>
+    </div>
+  </footer>
 
-    {% block scripts %}{% endblock %}
+  <script src="{% static 'app.js' %}" nonce="{{ csp_nonce }}" defer></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

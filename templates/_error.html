@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  {% include "_cabeza.html" %}
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Error{% endblock %} | NovaPay</title>
+</head>
+<body>
+  <header class="cabecera">
+    <div class="cabecera-int">{% include "_marca.html" %}</div>
+  </header>
+  <main class="error-pagina">
+    <div>
+      <span class="codigo">{% block codigo %}{% endblock %}</span>
+      <h1>{% block titulo %}{% endblock %}</h1>
+      <p>{% block texto %}{% endblock %}</p>
+      <a class="boton" href="{% url 'inicio' %}">Ir al inicio</a>
+    </div>
+  </main>
+</body>
+</html>

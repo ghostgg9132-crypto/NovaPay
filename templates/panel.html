@@ -1,558 +1,155 @@
-{% load static %}
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Panel | NovaPay</title>
-    <link rel="stylesheet" href="{% static 'styles.css' %}">
+{% extends "base.html" %}
 
-    <style>
-        .panel-page {
-            min-height: 100vh;
-            background: #f5f7fb;
-            color: #172033;
-            font-family: 'DM Sans', sans-serif;
-        }
+{% block title %}Resumen | NovaPay{% endblock %}
 
-        .panel-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 20px 5%;
-            background: #101827;
-            color: white;
-        }
+{% block content %}
+<div class="encabezado">
+  <div>
+    <span class="volanta">{{ request.user.nombre_comercio|default:"Tu comercio" }}</span>
+    <h1>Resumen</h1>
+    <p>Lo que tienes por cobrar, lo que ya entró y lo que te vamos a transferir.</p>
+  </div>
+  {% if comercio_aprobado %}<a class="boton cobre" href="{% url 'crear_enlace' %}">Nuevo cobro</a>{% endif %}
+</div>
 
-        .panel-header .brand {
-            color: white;
-            text-decoration: none;
-            font-size: 24px;
-            font-weight: 800;
-        }
+{% if not comercio_aprobado %}
+  <div class="aviso alerta mensajes">
+    <strong>Tu comercio está en revisión.</strong>
+    Revisaremos tus datos y te avisaremos por correo cuando puedas crear cobros y recibir pagos.
+  </div>
+{% endif %}
 
-        .panel-header .brand span:last-child {
-            color: #55d6be;
-        }
-
-        .panel-user {
-            display: flex;
-            align-items: center;
-            gap: 18px;
-        }
-
-        .panel-user a,
-        .panel-user .link-button {
-            color: white;
-            text-decoration: none;
-        }
-
-        .panel-container {
-            width: 90%;
-            max-width: 1250px;
-            margin: 35px auto;
-        }
-
-        .panel-welcome {
-            margin-bottom: 28px;
-        }
-
-        .panel-welcome h1 {
-            font-size: 30px;
-            margin: 0 0 8px;
-        }
-
-        .panel-welcome p {
-            color: #718096;
-            margin: 0;
-        }
-
-        .panel-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 18px;
-            margin-bottom: 28px;
-        }
-
-        .panel-card {
-            background: white;
-            padding: 23px;
-            border-radius: 15px;
-            box-shadow: 0 5px 22px #14213d0b;
-        }
-
-        .panel-card small {
-            color: #718096;
-        }
-
-        .panel-card h2 {
-            font-size: 27px;
-            margin: 12px 0 5px;
-            overflow-wrap: anywhere;
-        }
-
-        .panel-card p {
-            color: #718096;
-            font-size: 13px;
-            margin: 0;
-        }
-
-        .panel-section {
-            background: white;
-            padding: 25px;
-            border-radius: 15px;
-            margin-bottom: 22px;
-            box-shadow: 0 5px 22px #14213d0b;
-        }
-
-        .panel-section h2 {
-            margin: 0 0 18px;
-            font-size: 20px;
-        }
-
-        .panel-actions {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-        }
-
-        .panel-action {
-            border: 1px solid #e8edf3;
-            padding: 20px;
-            border-radius: 12px;
-        }
-
-        .panel-action h3 {
-            margin: 0 0 8px;
-            font-size: 16px;
-        }
-
-        .panel-action p {
-            color: #718096;
-            font-size: 13px;
-            margin: 0 0 15px;
-        }
-
-        .panel-status {
-            display: inline-block;
-            margin-top: 8px;
-            padding: 6px 10px;
-            background: #fff4dc;
-            color: #946200;
-            border-radius: 20px;
-            font-size: 11px;
-            font-weight: 700;
-        }
-
-        .panel-button {
-            display: inline-block;
-            background: #101827;
-            color: white;
-            text-decoration: none;
-            padding: 11px 16px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 700;
-            margin-top: 5px;
-            transition: 0.2s;
-        }
-
-        .panel-button:hover {
-            background: #55bfae;
-            color: #101827;
-        }
-
-        .panel-button.secondary {
-            background: #eaf8f5;
-            color: #176b5d;
-        }
-
-        .panel-button.secondary:hover {
-            background: #d3f1e9;
-        }
-
-        .panel-table {
-            width: 100%;
-            border-collapse: collapse;
-        }
-
-        .panel-table th,
-        .panel-table td {
-            text-align: left;
-            padding: 14px 10px;
-            border-bottom: 1px solid #edf0f5;
-            font-size: 13px;
-        }
-
-        .panel-table th {
-            color: #718096;
-        }
-
-        .panel-notice {
-            background: #eaf8f5;
-            color: #176b5d;
-            padding: 15px;
-            border-radius: 10px;
-            font-size: 13px;
-            margin-top: 20px;
-        }
-
-        .panel-footer {
-            text-align: center;
-            padding: 25px;
-            color: #8993a4;
-            font-size: 12px;
-        }
-
-        @media(max-width: 850px) {
-            .panel-grid {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .panel-actions {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media(max-width: 520px) {
-            .panel-header {
-                align-items: flex-start;
-                gap: 15px;
-                flex-direction: column;
-            }
-
-            .panel-grid {
-                grid-template-columns: 1fr;
-            }
-
-            .panel-container {
-                width: 92%;
-            }
-
-            .panel-table {
-                min-width: 600px;
-            }
-
-            .table-scroll {
-                overflow-x: auto;
-            }
-        }
-    </style>
-</head>
-
-<body class="panel-page">
-
-<header class="panel-header">
-    <a class="brand" href="{% url 'panel' %}">
-        N nova<span>pay</span>
-    </a>
-
-    <div class="panel-user">
-        <span>{{ request.user.email }}</span>
-        <form method="POST" action="{% url 'logout' %}" class="logout-form">
-            {% csrf_token %}
-            <button type="submit" class="link-button ">Cerrar sesión ↗️</button>
-        </form>
+<section class="cifras" aria-label="Cifras de tu comercio">
+  {% for moneda, monto in saldo_por_liquidar %}
+    <div class="cifra destacada">
+      <small>Por transferirte ({{ moneda }})</small>
+      <strong>{{ monto|floatformat:"2g" }}</strong>
+      <span><a href="{% url 'mis_liquidaciones' %}">Ver liquidaciones</a></span>
     </div>
-</header>
+  {% empty %}
+    <div class="cifra destacada">
+      <small>Por transferirte</small>
+      <strong>$0</strong>
+      <span>Sin pagos pendientes de liquidar</span>
+    </div>
+  {% endfor %}
 
-<main class="panel-container">
+  {% for total in totales_por_moneda %}
+    <div class="cifra">
+      <small>Cobrado en {{ total.moneda }}</small>
+      <strong>{{ total.total_procesado|floatformat:"2g" }}</strong>
+      <span>{{ total.cantidad }} pago{{ total.cantidad|pluralize }} · para ti {{ total.total_comercio|floatformat:"2g" }}</span>
+    </div>
+  {% empty %}
+    <div class="cifra">
+      <small>Cobrado</small>
+      <strong>0</strong>
+      <span>Aún no hay pagos aprobados</span>
+    </div>
+  {% endfor %}
 
-    <section class="panel-welcome">
-        <h1>Bienvenido a NovaPay 👋</h1>
-        <p>Administra tu comercio y consulta la actividad de tu cuenta.</p>
-    </section>
+  <div class="cifra">
+    <small>Cobros abiertos</small>
+    <strong>{{ enlaces_pendientes }}</strong>
+    <span>de {{ total_enlaces }} creado{{ total_enlaces|pluralize }}</span>
+  </div>
 
-    {% if messages %}
-        {% for message in messages %}
-            <div class="panel-notice" style="margin-bottom:16px">{{ message }}</div>
-        {% endfor %}
-    {% endif %}
+  <div class="cifra">
+    <small>Pagos aprobados</small>
+    <strong>{{ transacciones_aprobadas }}</strong>
+    <span>de {{ total_transacciones }} intento{{ total_transacciones|pluralize }}</span>
+  </div>
 
-    {% if not comercio_aprobado %}
-        <div class="panel-notice" style="margin-bottom:24px;background:#fff4dc;color:#946200">
-            <strong>Tu comercio está en revisión.</strong>
-            Un administrador de NovaPay verificará tus datos. Te avisaremos por correo
-            cuando puedas crear cobros y recibir pagos.
-        </div>
-    {% endif %}
+  <div class="cifra">
+    <small>Comisión NovaPay</small>
+    <strong>{{ comision_porcentaje }}%</strong>
+    <span>por pago aprobado</span>
+  </div>
+</section>
 
-    <!-- ESTADÍSTICAS -->
-    <section class="panel-grid">
+<section class="hoja">
+  <div class="fila">
+    <h2>Últimos cobros</h2>
+    <a class="enlace" href="{% url 'mis_enlaces' %}">Ver todos</a>
+  </div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Cobro</th><th>Monto</th><th>Estado</th><th>Creado</th></tr></thead>
+      <tbody>
+      {% for enlace in ultimos_enlaces %}
+        <tr>
+          <td><a class="enlace" href="{% url 'detalle_enlace' enlace.codigo %}">{{ enlace.descripcion }}</a></td>
+          <td class="monto">{{ enlace.monto|floatformat:"-2g" }} {{ enlace.moneda }}</td>
+          <td><span class="estado {{ enlace.estado }}">{{ enlace.get_estado_display }}</span></td>
+          <td>{{ enlace.creado|date:"d/m/Y H:i" }}</td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="4" class="vacio">Aún no creas cobros.{% if comercio_aprobado %} <a class="enlace" href="{% url 'crear_enlace' %}">Crea el primero</a>.{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 
-        {% for moneda, monto in saldo_por_liquidar %}
-        <article class="panel-card">
-            <small>Saldo por liquidar ({{ moneda }})</small>
-            <h2>{{ monto|floatformat:2 }} {{ moneda }}</h2>
-            <p><a href="{% url 'mis_liquidaciones' %}">Ver liquidaciones</a></p>
-        </article>
-        {% empty %}
-        <article class="panel-card">
-            <small>Saldo por liquidar</small>
-            <h2>$ 0</h2>
-            <p>Aún no hay pagos aprobados sin liquidar</p>
-        </article>
-        {% endfor %}
+<section class="hoja">
+  <div class="fila">
+    <h2>Últimos pagos</h2>
+    <a class="enlace" href="{% url 'mis_transacciones' %}">Ver todos</a>
+  </div>
+  <div class="table-container">
+    <table>
+      <thead><tr><th>Fecha</th><th>Cobro</th><th>Medio</th><th>Monto</th><th>Para ti</th><th>Estado</th></tr></thead>
+      <tbody>
+      {% for t in ultimas_transacciones %}
+        <tr>
+          <td><a class="enlace" href="{% url 'detalle_transaccion' t.codigo %}">{{ t.creado|date:"d/m H:i" }}</a></td>
+          <td>{{ t.enlace.descripcion }}</td>
+          <td>{{ t.nombre_proveedor|default:"—" }}</td>
+          <td class="monto">{{ t.monto }} {{ t.moneda }}</td>
+          <td class="monto">{{ t.monto_comercio }} {{ t.moneda }}</td>
+          <td><span class="estado {{ t.estado }}">{{ t.get_estado_display }}</span></td>
+        </tr>
+      {% empty %}
+        <tr><td colspan="6" class="vacio">Todavía no recibes pagos.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
 
-        <article class="panel-card">
-            <small>Enlaces de cobro</small>
-            <h2>{{ total_enlaces }}</h2>
-            <p>Total de enlaces creados</p>
-        </article>
+<section class="hoja">
+  <h2>Herramientas</h2>
+  <div class="herramientas">
+    <a class="herramienta" href="{% url 'crear_enlace' %}">
+      <b>Crear cobro</b>
+      <span>Un link y un QR para que tu cliente pague.</span>
+      <em>Nuevo cobro →</em>
+    </a>
+    <a class="herramienta" href="{% url 'preferencias_liquidacion' %}">
+      <b>Datos de abono</b>
+      <span>La cuenta bancaria o billetera donde te transferimos.</span>
+      <em>Configurar →</em>
+    </a>
+    <a class="herramienta" href="{% url 'mis_proveedores' %}">
+      <b>Medios de pago</b>
+      <span>{% for p in proveedores_activos %}{{ p.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ningún medio activo por ahora{% endfor %}.</span>
+      <em>{{ proveedores_activos|length }} activo{{ proveedores_activos|length|pluralize }} →</em>
+    </a>
+    <a class="herramienta" href="{% url 'conversion_moneda' %}">
+      <b>Conversor USD/CLP</b>
+      <span>Calcula montos con el dólar de referencia del día.</span>
+      <em>Abrir →</em>
+    </a>
+  </div>
+</section>
 
-        <article class="panel-card">
-            <small>Cobros pendientes</small>
-            <h2>{{ enlaces_pendientes }}</h2>
-            <p>Solicitudes pendientes de pago</p>
-        </article>
-
-        <article class="panel-card">
-            <small>Transacciones registradas</small>
-            <h2>{{ total_transacciones }}</h2>
-            <p>Movimientos registrados</p>
-        </article>
-
-        <article class="panel-card">
-            <small>Transacciones aprobadas</small>
-            <h2>{{ transacciones_aprobadas }}</h2>
-            <p>Registros marcados como aprobados</p>
-        </article>
-
-        {% for total in totales_por_moneda %}
-        <article class="panel-card">
-            <small>Procesado en {{ total.moneda }}</small>
-            <h2>{{ total.total_procesado|floatformat:2 }} {{ total.moneda }}</h2>
-            <p>
-                {{ total.cantidad }} aprobada{{ total.cantidad|pluralize }} ·
-                comisión {{ total.total_comisiones|floatformat:2 }} ·
-                comercio {{ total.total_comercio|floatformat:2 }}
-            </p>
-        </article>
-        {% empty %}
-        <article class="panel-card">
-            <small>Total procesado</small>
-            <h2>0</h2>
-            <p>Aún no hay transacciones aprobadas</p>
-        </article>
-        {% endfor %}
-
-        <article class="panel-card">
-            <small>Comisión NovaPay</small>
-            <h2>{{ comision_porcentaje }}%</h2>
-            <p>Se descuenta de cada pago aprobado</p>
-        </article>
-
-    </section>
-
-    <!-- HERRAMIENTAS -->
-    <section class="panel-section">
-
-        <h2>Herramientas de tu comercio</h2>
-
-        <div class="panel-actions">
-
-            <article class="panel-action">
-                <h3>🔗 Links de pago</h3>
-
-                <p>
-                    Crea cobros para tus clientes y comparte
-                    los enlaces generados.
-                </p>
-
-                <a class="panel-button" href="{% url 'crear_enlace' %}">
-                    Crear nuevo cobro
-                </a>
-
-                <br>
-
-                <a class="panel-button secondary" href="{% url 'mis_enlaces' %}">
-                    Ver mis cobros
-                </a>
-
-                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
-                    ACTIVO
-                </span>
-            </article>
-
-            <article class="panel-action">
-                <h3>💱 Conversión de moneda</h3>
-
-                <p>
-                    Convierte dólares estadounidenses a pesos chilenos
-                    y viceversa utilizando el tipo de cambio de referencia.
-                </p>
-
-                <a class="panel-button" href="{% url 'conversion_moneda' %}">
-                    Abrir conversor
-                </a>
-
-                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
-                    ACTIVO
-                </span>
-            </article>
-
-            <article class="panel-action">
-                <h3>📊 Transacciones</h3>
-
-                <p>
-                    Consulta los movimientos, estados y
-                    comisiones asociadas a tu comercio.
-                </p>
-
-                <a class="panel-button" href="{% url 'mis_transacciones' %}">
-                    Ver transacciones
-                </a>
-
-                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
-                    ACTIVO
-                </span>
-            </article>
-
-            <article class="panel-action">
-                <h3>💰 Preferencias de recepción</h3>
-
-                <p>
-                    Configura cómo quieres recibir tus pagos:
-                    pesos chilenos o criptomonedas.
-                </p>
-
-                <a class="panel-button"
-                   href="{% url 'preferencias_liquidacion' %}">
-                    Configurar recepción
-                </a>
-
-                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
-                    ACTIVO
-                </span>
-            </article>
-
-            <!-- NUEVO: PROVEEDORES DE PAGO -->
-            <article class="panel-action">
-                <h3>🏦 Proveedores de pago</h3>
-
-                <p>
-                    Revisa los medios de pago (Webpay, Flow, Mercado Pago)
-                    con los que tus clientes pueden pagarte.
-                </p>
-
-                <a class="panel-button"
-                   href="{% url 'mis_proveedores' %}">
-                    Administrar proveedores
-                </a>
-
-                <span class="panel-status" style="background:#e6f7ef;color:#176b4a">
-                    {{ proveedores_activos|length }} ACTIVO{{ proveedores_activos|length|pluralize }}
-                </span>
-            </article>
-
-        </div>
-
-        <div class="panel-notice">
-            Medios de pago activos: {% for p in proveedores_activos %}{{ p.nombre }}{% if p.es_prueba %} (pruebas){% endif %}{% if not forloop.last %}, {% endif %}{% empty %}ninguno{% endfor %}.
-            Comparte el enlace de cada cobro y tu cliente paga desde ahí.
-        </div>
-
-    </section>
-
-    <!-- ACTIVIDAD RECIENTE -->
-    <section class="panel-section">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-            <h2>Últimos links de pago</h2>
-            {% if comercio_aprobado %}<a class="panel-button" href="{% url 'crear_enlace' %}">+ Crear link de pago</a>{% endif %}
-        </div>
-        <div class="table-scroll">
-            <table class="panel-table">
-                <thead><tr><th>Cobro</th><th>Monto</th><th>Estado</th><th>Creado</th><th></th></tr></thead>
-                <tbody>
-                {% for enlace in ultimos_enlaces %}
-                    <tr>
-                        <td>{{ enlace.descripcion }}</td>
-                        <td>{{ enlace.monto }} {{ enlace.moneda }}</td>
-                        <td>{{ enlace.get_estado_display }}</td>
-                        <td>{{ enlace.creado|date:"d/m/Y H:i" }}</td>
-                        <td><a href="{% url 'detalle_enlace' enlace.codigo %}">Compartir / ver</a></td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="5">Aún no creas links de pago.{% if comercio_aprobado %} <a href="{% url 'crear_enlace' %}">Crea el primero</a>.{% endif %}</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <section class="panel-section">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
-            <h2>Últimos pagos</h2>
-            <a class="panel-button secondary" href="{% url 'mis_transacciones' %}">Ver todos</a>
-        </div>
-        <div class="table-scroll">
-            <table class="panel-table">
-                <thead><tr><th>Fecha</th><th>Cobro</th><th>Medio</th><th>Monto</th><th>Para ti</th><th>Estado</th></tr></thead>
-                <tbody>
-                {% for t in ultimas_transacciones %}
-                    <tr>
-                        <td><a href="{% url 'detalle_transaccion' t.codigo %}">{{ t.creado|date:"d/m H:i" }}</a></td>
-                        <td>{{ t.enlace.descripcion }}</td>
-                        <td>{{ t.proveedor }}</td>
-                        <td>{{ t.monto }} {{ t.moneda }}</td>
-                        <td>{{ t.monto_comercio }} {{ t.moneda }}</td>
-                        <td>{{ t.get_estado_display }}</td>
-                    </tr>
-                {% empty %}
-                    <tr><td colspan="6">Todavía no recibes pagos.</td></tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- INFORMACIÓN DEL COMERCIO -->
-    <section class="panel-section">
-
-        <h2>Información del comercio</h2>
-
-        <div class="table-scroll">
-            <table class="panel-table">
-
-                <thead>
-                    <tr>
-                        <th>Comercio</th>
-                        <th>RUT</th>
-                        <th>Correo</th>
-                        <th>Estado</th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                    <tr>
-                        <td>
-                            {{ request.user.nombre_comercio|default:"Sin nombre" }}
-                        </td>
-
-                        <td>
-                            {{ request.user.rut|default:"No registrado" }}
-                        </td>
-
-                        <td>
-                            {{ request.user.email }}
-                        </td>
-
-                        <td>{% if comercio_aprobado %}Aprobado para cobrar{% else %}En revisión{% endif %}</td>
-                    </tr>
-                </tbody>
-
-            </table>
-        </div>
-
-
-
-    </section>
-
-</main>
-
-<footer class="panel-footer">
-    ©️ 2026 NovaPay · Plataforma de pagos para comercios chilenos.
-</footer>
-
-</body>
-</html>
+<section class="hoja">
+  <h2>Tu comercio</h2>
+  <dl class="datos-lista">
+    <dt>Nombre</dt><dd>{{ request.user.nombre_comercio|default:"Sin nombre" }}</dd>
+    <dt>RUT</dt><dd class="mono">{{ request.user.rut|default:"No registrado" }}</dd>
+    <dt>Correo</dt><dd>{{ request.user.email }}</dd>
+    <dt>Estado</dt><dd>{% if comercio_aprobado %}<span class="estado aprobada">Habilitado para cobrar</span>{% else %}<span class="estado pendiente">En revisión</span>{% endif %}</dd>
+  </dl>
+</section>
+{% endblock %}
