@@ -201,7 +201,7 @@ def avisar_administradores(usuario_id):
                 f'Se registró un comercio nuevo y espera aprobación:\n\n'
                 f'Comercio: {usuario.nombre_comercio}\nRUT: {usuario.rut}\n'
                 f'Correo: {usuario.email}\nTeléfono: {usuario.telefono}\n\n'
-                f'Revísalo y apruébalo en {base}/admin/usuarios/usuario/?aprobado__exact=0'
+                f'Revísalo y apruébalo en {base}/administracion/'
             ),
             from_email=None,
             recipient_list=destinatarios,
