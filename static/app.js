@@ -70,6 +70,34 @@
     setTimeout(function () { window.location.reload(); }, parseInt(recargar.getAttribute("data-recargar"), 10) || 20000);
   }
 
+  // Cálculo en vivo al crear un cobro: cuánto paga el cliente y cuánto recibe el comercio
+  var calculo = document.querySelector("[data-calculo]");
+  var campoMonto = document.getElementById("id_monto");
+  var campoMoneda = document.getElementById("id_moneda");
+  if (calculo && campoMonto) {
+    var porcentaje = parseFloat(String(calculo.getAttribute("data-comision")).replace(",", ".")) || 0;
+    var formato = function (valor, moneda) {
+      var dec = moneda === "CLP" ? 0 : 2;
+      var texto = valor.toLocaleString("es-CL", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      return (moneda === "CLP" ? "$" : "") + texto + " " + moneda;
+    };
+    var actualizar = function () {
+      var monto = parseFloat(String(campoMonto.value).replace(",", "."));
+      var moneda = campoMoneda ? campoMoneda.value : "CLP";
+      var celdas = ["total", "comision", "recibes"].map(function (n) {
+        return calculo.querySelector("[data-calculo-" + n + "]");
+      });
+      if (!(monto > 0)) { celdas.forEach(function (c) { c.textContent = "—"; }); return; }
+      var comision = moneda === "CLP" ? Math.round(monto * porcentaje / 100) : Math.round(monto * porcentaje) / 100;
+      celdas[0].textContent = formato(monto, moneda);
+      celdas[1].textContent = "−" + formato(comision, moneda);
+      celdas[2].textContent = formato(monto - comision, moneda);
+    };
+    campoMonto.addEventListener("input", actualizar);
+    if (campoMoneda) { campoMoneda.addEventListener("change", actualizar); }
+    actualizar();
+  }
+
   var auto = document.querySelector("form[data-auto-enviar]");
   if (auto) { auto.submit(); }
 
