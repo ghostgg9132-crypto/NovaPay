@@ -110,7 +110,7 @@
 
           {% for medio in novapay_medios|slice:":3" %}
           <div class="payment-row">
-            <span class="payment-icon {% if medio.moneda_cobro == 'USDT' %}crypto-icon{% else %}card-icon{% endif %}">{% if medio.moneda_cobro == 'USDT' %}₿{% else %}▰{% endif %}</span>
+            <span class="payment-icon {% if medio.metodo == 'criptomoneda' %}crypto-icon{% else %}card-icon{% endif %}">{% if medio.metodo == 'criptomoneda' %}₿{% else %}▰{% endif %}</span>
             <div><b>{{ medio.nombre }}</b><small>{{ medio.descripcion|truncatechars:42 }}</small></div>
             <strong>Activo</strong>
           </div>
