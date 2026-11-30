@@ -39,11 +39,12 @@ class EnlacePagoForm(forms.ModelForm):
         widgets = {
             'descripcion': forms.TextInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Ej: Compra de producto',
+                'placeholder': 'Ej: Torta tres leches 2 kg',
             }),
             'monto': forms.NumberInput(attrs={
                 'class': 'form-control',
-                'placeholder': 'Ingrese el monto',
+                'placeholder': 'Ej: 15000',
+                'inputmode': 'decimal',
                 'min': '1',
                 'step': '0.01',
             }),

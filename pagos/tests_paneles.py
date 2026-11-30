@@ -72,7 +72,7 @@ class PanelAdministracionTests(TestCase):
                                    monto_cobrado=10000, proveedor='mercadopago', orden_compra='NP2',
                                    estado='aprobada')
         r = self.client.get(reverse('admin_panel'))
-        self.assertContains(r, 'Saldo por liquidar')
+        self.assertContains(r, 'Saldos por liquidar')
         self.client.post(reverse('admin_panel'), {'accion': 'liquidar', 'comercio': self.comercio.pk})
         self.assertEqual(Liquidacion.objects.get().monto, Decimal('8000.00'))
 

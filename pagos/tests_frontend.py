@@ -78,6 +78,38 @@ class SinCodigoEnLineaTests(TestCase):
         self.revisar(reverse('admin_panel'))
 
 
+class GuiasTests(TestCase):
+
+    def test_comercio_nuevo_ve_primeros_pasos(self):
+        comercio = Usuario.objects.create_user(email='n@x.cl', password='x', aprobado=True)
+        self.client.force_login(comercio)
+        r = self.client.get(reverse('panel'))
+        self.assertContains(r, 'Primeros pasos')
+        self.assertContains(r, '1 de 4 listos')
+        self.assertContains(r, 'Agregar datos de abono')
+
+    def test_admin_busca_y_filtra_comercios(self):
+        admin = Usuario.objects.create_superuser(email='a@x.cl', password='x')
+        Usuario.objects.create_user(email='uno@x.cl', password='x', nombre_comercio='Panadería Uno', aprobado=True)
+        Usuario.objects.create_user(email='dos@x.cl', password='x', nombre_comercio='Ferretería Dos')
+        self.client.force_login(admin)
+        r = self.client.get(reverse('admin_panel'), {'q': 'panad'})
+        self.assertContains(r, 'Panadería Uno')
+        # Solo aparece en «Comercios por aprobar», no en la lista filtrada por la búsqueda
+        self.assertContains(r, 'Ferretería Dos', count=1)
+        r = self.client.get(reverse('admin_panel'), {'filtro': 'revision'})
+        self.assertContains(r, 'Tienes 1 tarea pendiente')
+
+    def test_link_de_clave_sin_codigo_en_linea(self):
+        admin = Usuario.objects.create_superuser(email='a@x.cl', password='x')
+        self.client.force_login(admin)
+        r = self.client.post(reverse('admin_panel'), {'accion': 'link_clave', 'email': 'a@x.cl'}, follow=True)
+        html = r.content.decode()
+        self.assertIn('data-seleccionar', html)
+        self.assertIsNone(MANEJADOR_EN_LINEA.search(html))
+        self.assertNotIn('style="', html)
+
+
 class ErroresTests(TestCase):
 
     @override_settings(DEBUG=False)
