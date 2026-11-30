@@ -4,6 +4,11 @@ from django.utils import timezone
 from . import servicios
 from .models import CuentaMercadoPago, DireccionBitcoin, EnlacePago, EventoPago, Liquidacion, Transaccion
 
+# Textos del administrador de Django con la marca de NovaPay
+admin.site.site_header = 'NovaPay'
+admin.site.site_title = 'NovaPay'
+admin.site.index_title = 'Registros detallados'
+
 
 @admin.register(EnlacePago)
 class EnlacePagoAdmin(admin.ModelAdmin):
