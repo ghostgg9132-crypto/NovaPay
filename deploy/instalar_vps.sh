@@ -40,6 +40,7 @@ NOVAPAY_DEBUG=0
 NOVAPAY_SECRET_KEY=$CLAVE_APP
 NOVAPAY_ALLOWED_HOSTS=$DOMINIO,www.$DOMINIO
 NOVAPAY_URL_BASE=https://$DOMINIO
+NOVAPAY_ADMIN_URL=gestion-$(python3 -c "import secrets; print(secrets.token_hex(6))")
 DATABASE_URL=postgresql://novapay:$CLAVE_DB@127.0.0.1:5432/novapay?sslmode=disable
 
 # Credenciales de PRODUCCIÓN (complétalas cuando las tengas y reinicia: systemctl restart novapay)
@@ -114,6 +115,7 @@ echo "== Nginx y HTTPS"
 sed "s/__DOMINIO__/$DOMINIO/g" $APP/deploy/nginx-novapay.conf > /etc/nginx/sites-available/novapay
 ln -sf /etc/nginx/sites-available/novapay /etc/nginx/sites-enabled/novapay
 rm -f /etc/nginx/sites-enabled/default
+cp $APP/deploy/nginx-seguridad.conf /etc/nginx/conf.d/novapay-seguridad.conf
 nginx -t && systemctl reload nginx
 if [ -n "$CORREO" ]; then CONTACTO=(-m "$CORREO"); else CONTACTO=(--register-unsafely-without-email); fi
 HTTPS_OK=0
@@ -130,5 +132,6 @@ fi
 
 echo
 echo "Listo: https://$DOMINIO"
+echo "Administrador de Django: https://$DOMINIO/$(grep '^NOVAPAY_ADMIN_URL=' $APP/.env | cut -d= -f2)/"
 echo "Crea el administrador con:"
 echo "  cd $APP && sudo -u $USUARIO venv/bin/python manage.py createsuperuser"
