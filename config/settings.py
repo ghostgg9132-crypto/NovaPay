@@ -308,6 +308,24 @@ TRONGRID_API_KEY = _env('TRONGRID_API_KEY')                   # gratis en trongr
 USDT_MINUTOS_PARA_PAGAR = int(_env('USDT_MINUTOS_PARA_PAGAR', '60'))
 NOVAPAY_MONTO_MINIMO_USDT = _env('NOVAPAY_MONTO_MINIMO_USDT', '1')
 
+# USDT y USDC en Polygon y BNB Smart Chain directo a la billetera de la empresa.
+# Una sola dirección PÚBLICA 0x... sirve para ambas redes. Nunca llaves privadas ni frases semilla.
+CRIPTO_EVM_DIRECCION = _env('CRIPTO_EVM_DIRECCION')
+CRIPTO_EVM_REDES = _env('CRIPTO_EVM_REDES', 'polygon,bsc')        # vacío = desactivado
+CRIPTO_EVM_TOKENS = _env('CRIPTO_EVM_TOKENS', 'USDT,USDC')
+CRIPTO_RPC_POLYGON = _env('CRIPTO_RPC_POLYGON')                   # vacío = nodo público gratuito
+CRIPTO_RPC_BSC = _env('CRIPTO_RPC_BSC')
+CRIPTO_EVM_BLOQUES_POR_CONSULTA = int(_env('CRIPTO_EVM_BLOQUES_POR_CONSULTA', '5000'))
+
+# Bitcoin directo a la billetera de la empresa (sin nodo propio).
+# Solo la clave pública extendida zpub (SegWit nativo, bc1q...). Nunca la frase semilla.
+BITCOIN_ZPUB = _env('BITCOIN_ZPUB')
+BITCOIN_RED = _env('BITCOIN_RED', 'mainnet')                       # mainnet | testnet4 (usa vpub)
+BITCOIN_API_URL = _env('BITCOIN_API_URL')                          # vacío = mempool.space
+BITCOIN_CONFIRMACIONES = int(_env('BITCOIN_CONFIRMACIONES', '1'))
+BITCOIN_MINUTOS_PARA_PAGAR = int(_env('BITCOIN_MINUTOS_PARA_PAGAR', '30'))
+NOVAPAY_MONTO_MINIMO_BTC_USD = _env('NOVAPAY_MONTO_MINIMO_BTC_USD', '5')
+
 if WEBPAY_AMBIENTE == 'produccion' and not (WEBPAY_CODIGO_COMERCIO and WEBPAY_API_KEY):
     raise RuntimeError('Webpay en producción necesita WEBPAY_CODIGO_COMERCIO y WEBPAY_API_KEY.')
 
