@@ -75,7 +75,16 @@ class SinCodigoEnLineaTests(TestCase):
 
     def test_panel_de_administracion(self):
         self.client.force_login(self.admin)
-        self.revisar(reverse('admin_panel'))
+        html = self.revisar(reverse('admin_panel'))
+        # El administrador de Django solo se abre desde el correo del administrador
+        self.assertIn('data-ayuda="Panel de administrador"', html)
+        self.assertNotIn('>Registros<', html)
+
+    def test_comercio_no_ve_acceso_al_administrador(self):
+        self.client.force_login(self.comercio)
+        html = self.revisar(reverse('panel'))
+        self.assertNotIn('Panel de administrador', html)
+        self.assertNotIn(reverse('admin:index'), html)
 
 
 class GuiasTests(TestCase):

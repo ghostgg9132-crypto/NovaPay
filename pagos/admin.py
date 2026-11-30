@@ -7,7 +7,7 @@ from .models import CuentaMercadoPago, DireccionBitcoin, EnlacePago, EventoPago,
 # Textos del administrador de Django con la marca de NovaPay
 admin.site.site_header = 'NovaPay'
 admin.site.site_title = 'NovaPay'
-admin.site.index_title = 'Registros detallados'
+admin.site.index_title = 'Panel de administrador'
 
 
 @admin.register(EnlacePago)
