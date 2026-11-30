@@ -6,65 +6,104 @@
 <div class="encabezado">
   <div>
     <span class="volanta">{{ request.user.nombre_comercio|default:"Tu comercio" }}</span>
-    <h1>Resumen</h1>
-    <p>Lo que tienes por cobrar, lo que ya entró y lo que te vamos a transferir.</p>
+    <h1>Hola{% if request.user.nombre_comercio %}, {{ request.user.nombre_comercio }}{% endif %}</h1>
+    <p>Aquí ves cuánto has vendido y cuánto te vamos a transferir. Para cobrar, crea un cobro y envíale el link a tu cliente.</p>
   </div>
-  {% if comercio_aprobado %}<a class="boton cobre" href="{% url 'crear_enlace' %}">Nuevo cobro</a>{% endif %}
+  {% if comercio_aprobado %}
+    <a class="boton cobre grande" href="{% url 'crear_enlace' %}">+ Cobrar ahora</a>
+  {% endif %}
 </div>
+
+{% if pasos_hechos < pasos_total %}
+<section class="hoja guia" aria-labelledby="titulo-guia">
+  <div class="fila">
+    <div>
+      <h2 id="titulo-guia">Primeros pasos</h2>
+      <p class="tenue">Completa estos pasos para empezar a recibir dinero.</p>
+    </div>
+    <span class="mono tenue">{{ pasos_hechos }} de {{ pasos_total }} listos</span>
+  </div>
+  <div class="progreso" role="progressbar" aria-valuemin="0" aria-valuemax="{{ pasos_total }}" aria-valuenow="{{ pasos_hechos }}" aria-label="Avance de los primeros pasos">
+    <span class="progreso-{{ pasos_porcentaje }}"></span>
+  </div>
+  <ol class="pasos-lista">
+    {% for paso in pasos %}
+      <li class="{% if paso.hecho %}hecho{% elif paso.bloqueado %}bloqueado{% else %}actual{% endif %}">
+        <span class="paso-marca" aria-hidden="true">{% if paso.hecho %}✓{% else %}{{ forloop.counter }}{% endif %}</span>
+        <div>
+          <b>{{ paso.titulo }}</b>
+          <span>{{ paso.texto }}</span>
+        </div>
+        {% if not paso.hecho and paso.url and not paso.bloqueado %}
+          <a class="boton chico" href="{{ paso.url }}">{{ paso.boton }}</a>
+        {% elif paso.hecho %}
+          <span class="estado aprobada">Listo</span>
+        {% else %}
+          <span class="estado">Pendiente</span>
+        {% endif %}
+      </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
 
 {% if not comercio_aprobado %}
   <div class="aviso alerta mensajes">
     <strong>Tu comercio está en revisión.</strong>
-    Revisaremos tus datos y te avisaremos por correo cuando puedas crear cobros y recibir pagos.
+    Mientras tanto puedes dejar listos tus datos de abono. Te avisaremos por correo cuando puedas cobrar.
   </div>
 {% endif %}
 
-<section class="cifras" aria-label="Cifras de tu comercio">
+<section class="cifras" aria-label="Tu dinero">
   {% for moneda, monto in saldo_por_liquidar %}
     <div class="cifra destacada">
-      <small>Por transferirte ({{ moneda }})</small>
+      <small>Te vamos a transferir ({{ moneda }})</small>
       <strong>{{ monto|floatformat:"2g" }}</strong>
-      <span><a href="{% url 'mis_liquidaciones' %}">Ver liquidaciones</a></span>
+      <span>Pagos aprobados, ya sin comisión. <a href="{% url 'mis_liquidaciones' %}">Ver detalle</a></span>
     </div>
   {% empty %}
     <div class="cifra destacada">
-      <small>Por transferirte</small>
+      <small>Te vamos a transferir</small>
       <strong>$0</strong>
-      <span>Sin pagos pendientes de liquidar</span>
+      <span>Aparece aquí cuando un cliente te paga.</span>
     </div>
   {% endfor %}
 
   {% for total in totales_por_moneda %}
     <div class="cifra">
-      <small>Cobrado en {{ total.moneda }}</small>
+      <small>Has vendido ({{ total.moneda }})</small>
       <strong>{{ total.total_procesado|floatformat:"2g" }}</strong>
-      <span>{{ total.cantidad }} pago{{ total.cantidad|pluralize }} · para ti {{ total.total_comercio|floatformat:"2g" }}</span>
+      <span>{{ total.cantidad }} pago{{ total.cantidad|pluralize }} aprobado{{ total.cantidad|pluralize }}</span>
     </div>
   {% empty %}
     <div class="cifra">
-      <small>Cobrado</small>
-      <strong>0</strong>
+      <small>Has vendido</small>
+      <strong>$0</strong>
       <span>Aún no hay pagos aprobados</span>
     </div>
   {% endfor %}
 
   <div class="cifra">
-    <small>Cobros abiertos</small>
+    <small>Cobros esperando pago</small>
     <strong>{{ enlaces_pendientes }}</strong>
-    <span>de {{ total_enlaces }} creado{{ total_enlaces|pluralize }}</span>
-  </div>
-
-  <div class="cifra">
-    <small>Pagos aprobados</small>
-    <strong>{{ transacciones_aprobadas }}</strong>
-    <span>de {{ total_transacciones }} intento{{ total_transacciones|pluralize }}</span>
+    <span>Links enviados que tu cliente aún no paga</span>
   </div>
 
   <div class="cifra">
     <small>Comisión NovaPay</small>
     <strong>{{ comision_porcentaje }}%</strong>
-    <span>por pago aprobado</span>
+    <span>Solo sobre pagos aprobados</span>
   </div>
+</section>
+
+<section class="hoja">
+  <h2>Así llega tu dinero</h2>
+  <ol class="flujo">
+    <li><b>Tu cliente paga</b><span>Con el link o el QR del cobro.</span></li>
+    <li><b>Confirmamos el pago</b><span>Con el medio de pago, antes de mostrarlo como aprobado.</span></li>
+    <li><b>Descontamos {{ comision_porcentaje }}%</b><span>El resto queda en «Te vamos a transferir».</span></li>
+    <li><b>Te transferimos</b><span>{% if tiene_abono %}A tus datos de abono.{% else %}<a class="enlace" href="{% url 'preferencias_liquidacion' %}">Agrega tus datos de abono</a>.{% endif %}</span></li>
+  </ol>
 </section>
 
 <section class="hoja">
@@ -72,84 +111,105 @@
     <h2>Últimos cobros</h2>
     <a class="enlace" href="{% url 'mis_enlaces' %}">Ver todos</a>
   </div>
-  <div class="table-container">
-    <table>
-      <thead><tr><th>Cobro</th><th>Monto</th><th>Estado</th><th>Creado</th></tr></thead>
-      <tbody>
-      {% for enlace in ultimos_enlaces %}
-        <tr>
-          <td><a class="enlace" href="{% url 'detalle_enlace' enlace.codigo %}">{{ enlace.descripcion }}</a></td>
-          <td class="monto">{{ enlace.monto|floatformat:"-2g" }} {{ enlace.moneda }}</td>
-          <td><span class="estado {{ enlace.estado }}">{{ enlace.get_estado_display }}</span></td>
-          <td>{{ enlace.creado|date:"d/m/Y H:i" }}</td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="4" class="vacio">Aún no creas cobros.{% if comercio_aprobado %} <a class="enlace" href="{% url 'crear_enlace' %}">Crea el primero</a>.{% endif %}</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
+  {% if ultimos_enlaces %}
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Qué cobraste</th><th>Monto</th><th>Estado</th><th>Creado</th><th></th></tr></thead>
+        <tbody>
+        {% for enlace in ultimos_enlaces %}
+          <tr>
+            <td>{{ enlace.descripcion }}</td>
+            <td class="monto">{{ enlace.monto|floatformat:"-2g" }} {{ enlace.moneda }}</td>
+            <td><span class="estado {{ enlace.estado }}">{{ enlace.get_estado_display }}</span></td>
+            <td>{{ enlace.creado|date:"d/m/Y H:i" }}</td>
+            <td><a class="enlace" href="{% url 'detalle_enlace' enlace.codigo %}">{% if enlace.estado == 'pendiente' %}Compartir{% else %}Ver{% endif %}</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="vacio-caja">
+      <b>Todavía no creas cobros</b>
+      <span>Un cobro es un link que le envías a tu cliente para que te pague.</span>
+      {% if comercio_aprobado %}<a class="boton cobre" href="{% url 'crear_enlace' %}">Crear mi primer cobro</a>{% endif %}
+    </div>
+  {% endif %}
+</section>
+
+<section class="hoja">
+  <div class="fila">
+    <h2>Últimos pagos de tus clientes</h2>
+    <a class="enlace" href="{% url 'mis_transacciones' %}">Ver todos</a>
+  </div>
+  {% if ultimas_transacciones %}
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Fecha</th><th>Cobro</th><th>Cómo pagó</th><th>Pagó</th><th>Recibes</th><th>Estado</th></tr></thead>
+        <tbody>
+        {% for t in ultimas_transacciones %}
+          <tr>
+            <td><a class="enlace" href="{% url 'detalle_transaccion' t.codigo %}">{{ t.creado|date:"d/m H:i" }}</a></td>
+            <td>{{ t.enlace.descripcion }}</td>
+            <td>{{ t.nombre_proveedor|default:"—" }}</td>
+            <td class="monto">{{ t.monto }} {{ t.moneda }}</td>
+            <td class="monto">{{ t.monto_comercio }} {{ t.moneda }}</td>
+            <td><span class="estado {{ t.estado }}">{{ t.get_estado_display }}</span></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="vacio-caja">
+      <b>Aún no recibes pagos</b>
+      <span>Cuando un cliente pague uno de tus cobros, lo verás aquí con el monto que te corresponde.</span>
+    </div>
+  {% endif %}
+</section>
+
+<section class="hoja">
+  <h2>Ayuda rápida</h2>
+  <div class="preguntas">
+    <details>
+      <summary>¿Cómo le cobro a un cliente?</summary>
+      <p>Toca <b>Cobrar ahora</b>, escribe qué vendes y el monto. Te damos un link: envíalo por WhatsApp o correo, o muestra el QR desde tu celular. Tu cliente elige cómo pagar.</p>
+    </details>
+    <details>
+      <summary>¿Qué significa cada estado?</summary>
+      <dl class="leyenda">
+        <dt><span class="estado pendiente">Pendiente</span></dt><dd>El cliente todavía no termina de pagar.</dd>
+        <dt><span class="estado aprobada">Aprobada</span></dt><dd>El medio de pago confirmó el pago. Ese dinero es tuyo, menos la comisión.</dd>
+        <dt><span class="estado rechazada">Rechazada</span></dt><dd>El pago no se hizo. No se cobró nada al cliente.</dd>
+        <dt><span class="estado reembolsada">Reembolsada</span></dt><dd>Le devolvimos el dinero al cliente.</dd>
+      </dl>
+    </details>
+    <details>
+      <summary>¿Cuándo recibo mi dinero?</summary>
+      <p>Los pagos aprobados se juntan en una <b>liquidación</b> y te los transferimos a tus datos de abono. En <a class="enlace" href="{% url 'mis_liquidaciones' %}">Liquidaciones</a> ves cuánto falta por transferirte y el historial.</p>
+    </details>
+    <details>
+      <summary>¿Cómo devuelvo un pago?</summary>
+      <p>Abre el pago en <a class="enlace" href="{% url 'mis_transacciones' %}">Pagos</a> y toca <b>Reembolsar al cliente</b>. Solo se puede si el pago todavía no se incluye en una liquidación.</p>
+    </details>
+    <details>
+      <summary>¿Con qué me pueden pagar?</summary>
+      <p>{% for p in proveedores_activos %}{{ p.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Por ahora no hay medios activos{% endfor %}. Ver detalle en <a class="enlace" href="{% url 'mis_proveedores' %}">Medios de pago</a>.</p>
+    </details>
   </div>
 </section>
 
 <section class="hoja">
   <div class="fila">
-    <h2>Últimos pagos</h2>
-    <a class="enlace" href="{% url 'mis_transacciones' %}">Ver todos</a>
+    <h2>Tu comercio</h2>
+    <a class="enlace" href="{% url 'preferencias_liquidacion' %}">Datos de abono</a>
   </div>
-  <div class="table-container">
-    <table>
-      <thead><tr><th>Fecha</th><th>Cobro</th><th>Medio</th><th>Monto</th><th>Para ti</th><th>Estado</th></tr></thead>
-      <tbody>
-      {% for t in ultimas_transacciones %}
-        <tr>
-          <td><a class="enlace" href="{% url 'detalle_transaccion' t.codigo %}">{{ t.creado|date:"d/m H:i" }}</a></td>
-          <td>{{ t.enlace.descripcion }}</td>
-          <td>{{ t.nombre_proveedor|default:"—" }}</td>
-          <td class="monto">{{ t.monto }} {{ t.moneda }}</td>
-          <td class="monto">{{ t.monto_comercio }} {{ t.moneda }}</td>
-          <td><span class="estado {{ t.estado }}">{{ t.get_estado_display }}</span></td>
-        </tr>
-      {% empty %}
-        <tr><td colspan="6" class="vacio">Todavía no recibes pagos.</td></tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</section>
-
-<section class="hoja">
-  <h2>Herramientas</h2>
-  <div class="herramientas">
-    <a class="herramienta" href="{% url 'crear_enlace' %}">
-      <b>Crear cobro</b>
-      <span>Un link y un QR para que tu cliente pague.</span>
-      <em>Nuevo cobro →</em>
-    </a>
-    <a class="herramienta" href="{% url 'preferencias_liquidacion' %}">
-      <b>Datos de abono</b>
-      <span>La cuenta bancaria o billetera donde te transferimos.</span>
-      <em>Configurar →</em>
-    </a>
-    <a class="herramienta" href="{% url 'mis_proveedores' %}">
-      <b>Medios de pago</b>
-      <span>{% for p in proveedores_activos %}{{ p.nombre }}{% if not forloop.last %}, {% endif %}{% empty %}Ningún medio activo por ahora{% endfor %}.</span>
-      <em>{{ proveedores_activos|length }} activo{{ proveedores_activos|length|pluralize }} →</em>
-    </a>
-    <a class="herramienta" href="{% url 'conversion_moneda' %}">
-      <b>Conversor USD/CLP</b>
-      <span>Calcula montos con el dólar de referencia del día.</span>
-      <em>Abrir →</em>
-    </a>
-  </div>
-</section>
-
-<section class="hoja">
-  <h2>Tu comercio</h2>
   <dl class="datos-lista">
     <dt>Nombre</dt><dd>{{ request.user.nombre_comercio|default:"Sin nombre" }}</dd>
     <dt>RUT</dt><dd class="mono">{{ request.user.rut|default:"No registrado" }}</dd>
     <dt>Correo</dt><dd>{{ request.user.email }}</dd>
     <dt>Estado</dt><dd>{% if comercio_aprobado %}<span class="estado aprobada">Habilitado para cobrar</span>{% else %}<span class="estado pendiente">En revisión</span>{% endif %}</dd>
+    <dt>Datos de abono</dt><dd>{% if tiene_abono %}<span class="estado aprobada">Listos</span>{% else %}<span class="estado pendiente">Faltan</span> <a class="enlace" href="{% url 'preferencias_liquidacion' %}">Agregar</a>{% endif %}</dd>
   </dl>
 </section>
 {% endblock %}
