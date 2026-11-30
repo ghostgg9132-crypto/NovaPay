@@ -250,7 +250,9 @@ STORAGES = {
     },
 }
 
-# Correo: en desarrollo se muestra en la consola; en producción define NOVAPAY_EMAIL_HOST
+# Correo: en desarrollo se muestra en la consola; en producción define NOVAPAY_EMAIL_HOST.
+# Con Brevo: NOVAPAY_EMAIL_HOST=smtp-relay.brevo.com, puerto 587, el usuario es el "login SMTP"
+# de Brevo y la contraseña es la clave SMTP (no la contraseña de tu cuenta).
 if _env('NOVAPAY_EMAIL_HOST'):
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_HOST = _env('NOVAPAY_EMAIL_HOST')
@@ -263,6 +265,9 @@ if _env('NOVAPAY_EMAIL_HOST'):
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = _env('NOVAPAY_EMAIL_REMITENTE', 'NovaPay <no-responder@novapay.local>')
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# A dónde llegan las respuestas de los correos (por ejemplo tu correo de soporte)
+NOVAPAY_EMAIL_RESPONDER_A = _env('NOVAPAY_EMAIL_RESPONDER_A')
 
 # Identificador automático
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
@@ -292,8 +297,8 @@ NOVAPAY_COMISION_PORCENTAJE = _env('NOVAPAY_COMISION_PORCENTAJE', '20.00')
 NOVAPAY_MONTO_MINIMO_CLP = int(_env('NOVAPAY_MONTO_MINIMO_CLP', '50'))
 
 # Verificación del correo con código de 6 dígitos al registrarse (necesita correo SMTP).
-# Apagada por defecto: los comercios igual quedan en revisión hasta que un administrador los aprueba.
-NOVAPAY_VERIFICAR_CORREO = _env_bool('NOVAPAY_VERIFICAR_CORREO', False)
+# Se activa sola cuando hay servidor de correo (NOVAPAY_EMAIL_HOST); se puede forzar con 0 o 1.
+NOVAPAY_VERIFICAR_CORREO = _env_bool('NOVAPAY_VERIFICAR_CORREO', bool(_env('NOVAPAY_EMAIL_HOST')))
 
 # Pagos con credenciales de prueba (Webpay integración, Flow sandbox, Mercado Pago TEST-).
 # En producción quedan bloqueados: un pago de prueba nunca debe liquidarse con dinero real.
