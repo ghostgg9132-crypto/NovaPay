@@ -115,7 +115,7 @@ class BilleteraPropia(Proveedor):
             transaccion.save(update_fields=['monto_cobrado'])
             return monto
 
-        raise ErrorProveedor('No hay montos disponibles en este momento. Intenta en unos minutos.')
+        raise ErrorProveedor('No hay montos disponibles en este momento. Intenta en unos minutos.', publico=True)
 
     # ------------------------------------------------------------------
     # Proveedor

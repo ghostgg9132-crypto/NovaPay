@@ -14,10 +14,12 @@ logger = logging.getLogger('novapay.pagos')
 class ErrorProveedor(Exception):
     """El proveedor no respondió o respondió con un error."""
 
-    def __init__(self, mensaje, status=None, datos=None):
+    def __init__(self, mensaje, status=None, datos=None, publico=False):
         super().__init__(mensaje)
         self.status = status
         self.datos = datos or {}
+        # True solo si el mensaje está pensado para el cliente (sin detalles internos)
+        self.publico = publico
 
 
 @dataclass

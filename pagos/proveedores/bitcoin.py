@@ -163,7 +163,7 @@ class Bitcoin(BilleteraPropia):
                     )
             except IntegrityError:
                 continue   # otro cobro tomó ese número al mismo tiempo
-        raise ErrorProveedor('No se pudo generar una dirección de Bitcoin. Intenta nuevamente.')
+        raise ErrorProveedor('No se pudo generar una dirección de Bitcoin. Intenta nuevamente.', publico=True)
 
     def direccion_de(self, transaccion):
         from pagos.models import DireccionBitcoin
