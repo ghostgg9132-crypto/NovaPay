@@ -17,6 +17,17 @@ def comision_por_defecto():
     return Decimal(str(getattr(settings, 'NOVAPAY_COMISION_PORCENTAJE', '20.00')))
 
 
+def comision_texto():
+    """El porcentaje para mostrar: 20.00 → «20», 3.50 → «3.5».
+
+    Solo se quitan ceros DESPUÉS del punto decimal: «20» nunca debe quedar en «2».
+    """
+    texto = f'{comision_por_defecto():f}'
+    if '.' in texto:
+        texto = texto.rstrip('0').rstrip('.')
+    return texto
+
+
 class EnlacePago(models.Model):
 
     class Monedas(models.TextChoices):

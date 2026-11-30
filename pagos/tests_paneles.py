@@ -42,6 +42,60 @@ class LinkDePagoTests(TestCase):
         self.assertNotContains(r, '>mercadopago<')
 
 
+class PanelMonedasTests(TestCase):
+    """Panel del comercio: cambio de divisas, medio de pago de cada cliente y moneda en que recibe."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+        self.comercio = Usuario.objects.create_user(
+            email='m@x.cl', password='x', aprobado=True, nombre_comercio='Tienda',
+            banco='santander', tipo_cuenta='vista', numero_cuenta='12345678',
+            titular_nombre='Ana Pérez', titular_rut='11.111.111-1')
+        enlace = EnlacePago.objects.create(comercio=self.comercio, descripcion='Polera', monto=19000)
+        Transaccion.objects.create(enlace=enlace, monto=19000, monto_cobrado=Decimal('20.04'),
+                                   moneda_cobro='USDT', tasa_cambio=Decimal('948.32'),
+                                   proveedor='usdt_tron', orden_compra='NPM1', estado='aprobada')
+        Transaccion.objects.create(enlace=enlace, monto=19000, monto_cobrado=19000,
+                                   proveedor='webpay', orden_compra='NPM2', estado='aprobada')
+        self.client.force_login(self.comercio)
+
+    def _panel(self):
+        from unittest import mock
+        with mock.patch('pagos.views.consultar_dolar_api', return_value=(Decimal('948.32'), '2026-11-30T03:00:00.000Z')):
+            return self.client.get(reverse('panel'))
+
+    def test_muestra_cambio_de_divisas_con_dolar_del_dia(self):
+        r = self._panel()
+        self.assertContains(r, 'Cambio de divisas')
+        self.assertContains(r, '1 USD = $948,32 CLP')
+        self.assertContains(r, 'del 30/11/2026')
+        self.assertContains(r, 'pagó 20.04 USDT')
+
+    def test_muestra_medio_de_pago_de_cada_cliente(self):
+        r = self._panel()
+        self.assertContains(r, 'Cómo te pagan tus clientes')
+        self.assertContains(r, 'pagaron en USDT')
+        self.assertContains(r, '1 pago · 50%')
+        self.assertContains(r, 'Pagos en pesos chilenos (CLP)')
+        self.assertContains(r, 'Pagos en criptomonedas')
+
+    def test_muestra_que_recibe_en_pesos_y_dolares(self):
+        r = self._panel()
+        self.assertContains(r, 'Lo que vendes en pesos chilenos')
+        self.assertContains(r, 'Lo que vendes en dólares estadounidenses')
+        self.assertContains(r, 'Santander · Cuenta vista / CuentaRUT terminada en 5678')
+        self.assertNotContains(r, '12345678')       # el número completo no se muestra
+
+    def test_sin_dolar_disponible_el_panel_igual_funciona(self):
+        from unittest import mock
+        with mock.patch('pagos.views.consultar_dolar_api', side_effect=OSError('sin red')) as consulta:
+            r = self.client.get(reverse('panel'))
+            self.client.get(reverse('panel'))
+        self.assertContains(r, 'No disponible ahora')
+        self.assertEqual(consulta.call_count, 1)    # no reintenta en cada visita
+
+
 class PanelAdministracionTests(TestCase):
 
     def setUp(self):
@@ -93,3 +147,11 @@ class PortadaTests(TestCase):
         self.assertNotContains(r, 'EN DESARROLLO')
         self.assertNotContains(r, 'No procesa pagos reales')
         self.assertContains(r, '3.5<small>%</small>')
+
+    def test_comision_entera_no_pierde_el_cero(self):
+        # Con «20» en el .env (sin decimales) antes se mostraba «2%»
+        for valor in ('20', '20.0', '20.00', '10'):
+            with self.subTest(valor=valor), override_settings(NOVAPAY_COMISION_PORCENTAJE=valor):
+                esperado = valor.split('.')[0]
+                self.assertContains(self.client.get('/'), f'{esperado}<small>%</small>')
+                self.assertContains(self.client.get('/'), f'Comisión NovaPay ({esperado}%)')

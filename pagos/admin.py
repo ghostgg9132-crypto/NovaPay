@@ -1,9 +1,9 @@
-from django.conf import settings
 from django.contrib import admin, messages
 from django.utils import timezone
 
 from . import servicios
-from .models import CuentaMercadoPago, DireccionBitcoin, EnlacePago, EventoPago, Liquidacion, Transaccion
+from .models import (CuentaMercadoPago, DireccionBitcoin, EnlacePago, EventoPago, Liquidacion, Transaccion,
+                     comision_texto)
 
 # Textos del administrador de Django con la marca de NovaPay
 admin.site.site_header = 'NovaPay'
@@ -23,7 +23,7 @@ def _indice_con_tablero(request, extra_context=None):
         'tareas_registros': tareas,
         'tareas_registros_total': sum(t['cantidad'] for t in tareas),
         'enlace_por_aprobar': reverse('admin:usuarios_usuario_changelist') + '?aprobado__exact=0&rol__exact=comercio',
-        'comision_porcentaje': settings.NOVAPAY_COMISION_PORCENTAJE.rstrip('0').rstrip('.'),
+        'comision_porcentaje': comision_texto(),
     })
     contexto.update(extra_context or {})
     return _indice_original(request, extra_context=contexto)
