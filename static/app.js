@@ -98,6 +98,43 @@
     actualizar();
   }
 
+  // Gráficos del tablero: detalle de cada día al pasar el mouse por una barra
+  document.querySelectorAll("[data-grafico]").forEach(function (figura) {
+    var tip = figura.querySelector(".grafico-tip");
+    if (!tip) { return; }
+    var activa = null;
+    var mostrar = function (barra, evento) {
+      if (activa !== barra) {
+        if (activa) { activa.classList.remove("activa"); }
+        activa = barra;
+        barra.classList.add("activa");
+        tip.textContent = "";
+        var dia = document.createElement("b");
+        dia.textContent = barra.getAttribute("data-dia");
+        var monto = document.createElement("span");
+        monto.className = "tip-monto";
+        monto.textContent = barra.getAttribute("data-monto");
+        var detalle = document.createElement("span");
+        detalle.textContent = barra.getAttribute("data-pagos") + " · comisión " + barra.getAttribute("data-comision");
+        tip.appendChild(dia); tip.appendChild(monto); tip.appendChild(detalle);
+        tip.hidden = false;
+      }
+      var caja = figura.getBoundingClientRect();
+      var x = evento.clientX - caja.left;
+      var izquierda = Math.min(Math.max(x - tip.offsetWidth / 2, 0), caja.width - tip.offsetWidth);
+      tip.classList.add("visible");
+      tip.style.left = Math.round(izquierda) + "px";   // CSSOM: permitido por la CSP
+    };
+    figura.querySelectorAll(".grafico-barra").forEach(function (barra) {
+      barra.addEventListener("mousemove", function (e) { mostrar(barra, e); });
+    });
+    figura.querySelector("svg").addEventListener("mouseleave", function () {
+      if (activa) { activa.classList.remove("activa"); activa = null; }
+      tip.classList.remove("visible");
+      tip.hidden = true;
+    });
+  });
+
   var auto = document.querySelector("form[data-auto-enviar]");
   if (auto) { auto.submit(); }
 
