@@ -218,8 +218,52 @@ def panel(request):
         ).order_by('moneda')
     )
 
+    usuario = request.user
+    tiene_abono = usuario.tiene_cuenta_bancaria or usuario.tiene_billetera
+    total_enlaces = enlaces.count()
+    total_aprobadas = aprobadas.count()
+
+    # Guía de primeros pasos: se muestra hasta que el comercio completa todo
+    pasos = [
+        {
+            'titulo': 'Cuenta aprobada',
+            'texto': 'Revisamos tus datos para que puedas cobrar. Te avisamos por correo.'
+                     if not usuario.aprobado else 'Ya puedes crear cobros y recibir pagos.',
+            'hecho': usuario.aprobado,
+        },
+        {
+            'titulo': 'Dinos dónde transferirte',
+            'texto': 'Tu cuenta bancaria o billetera: ahí te enviamos lo que vendas.',
+            'hecho': tiene_abono,
+            'url': reverse('preferencias_liquidacion'),
+            'boton': 'Agregar datos de abono',
+        },
+        {
+            'titulo': 'Crea tu primer cobro',
+            'texto': 'Escribe qué vendes y el monto. Te damos un link y un QR.',
+            'hecho': total_enlaces > 0,
+            'url': reverse('crear_enlace'),
+            'boton': 'Crear cobro',
+            'bloqueado': not usuario.aprobado,
+        },
+        {
+            'titulo': 'Recibe tu primer pago',
+            'texto': 'Envía el link por WhatsApp o muestra el QR. Verás el pago aquí apenas se apruebe.',
+            'hecho': total_aprobadas > 0,
+            'url': reverse('mis_enlaces'),
+            'boton': 'Compartir un cobro',
+            'bloqueado': total_enlaces == 0,
+        },
+    ]
+    pasos_hechos = sum(1 for p in pasos if p['hecho'])
+
     contexto = {
-        'total_enlaces': enlaces.count(),
+        'pasos': pasos,
+        'pasos_hechos': pasos_hechos,
+        'pasos_total': len(pasos),
+        'pasos_porcentaje': round(pasos_hechos * 100 / len(pasos)),
+        'tiene_abono': tiene_abono,
+        'total_enlaces': total_enlaces,
 
         'enlaces_pendientes': enlaces.filter(
             estado=EnlacePago.Estados.PENDIENTE
@@ -227,7 +271,7 @@ def panel(request):
 
         'total_transacciones': transacciones.count(),
 
-        'transacciones_aprobadas': aprobadas.count(),
+        'transacciones_aprobadas': total_aprobadas,
 
         'totales_por_moneda': totales_por_moneda,
 
@@ -317,17 +361,54 @@ def admin_panel(request):
         if filas:
             saldo_por_comercio.append({'comercio': comercio, 'saldos': filas})
 
+    comercios_pendientes = comercios.filter(aprobado=False, is_active=True)
+    pagos_en_revision = Transaccion.objects.filter(requiere_revision=True).select_related('enlace__comercio')[:20]
+    liquidaciones_pendientes = Liquidacion.objects.filter(
+        estado=Liquidacion.Estados.PENDIENTE).select_related('comercio')
+    reembolsos_en_proceso = Transaccion.objects.filter(reembolso_en_proceso=True).count()
+
+    # Lista de comercios con búsqueda y filtro
+    from django.db.models import Q
+    busqueda = request.GET.get('q', '').strip()
+    filtro = request.GET.get('filtro', '')
+    listado = comercios
+    if busqueda:
+        listado = listado.filter(
+            Q(nombre_comercio__icontains=busqueda) | Q(email__icontains=busqueda) | Q(rut__icontains=busqueda))
+    if filtro == 'revision':
+        listado = listado.filter(aprobado=False, is_active=True)
+    elif filtro == 'aprobados':
+        listado = listado.filter(aprobado=True, is_active=True)
+    elif filtro == 'inactivos':
+        listado = listado.filter(is_active=False)
+
+    tareas = [
+        {'cantidad': len(comercios_pendientes), 'titulo': 'Comercios por aprobar',
+         'texto': 'Revisa sus datos y apruébalos para que puedan cobrar.', 'ancla': '#por-aprobar'},
+        {'cantidad': len(pagos_en_revision), 'titulo': 'Pagos en revisión',
+         'texto': 'Pagos con algo raro: monto distinto, pago tardío o duplicado.', 'ancla': '#revision'},
+        {'cantidad': len(liquidaciones_pendientes), 'titulo': 'Transferencias por hacer',
+         'texto': 'Liquidaciones generadas que falta transferir al comercio.', 'ancla': '#por-transferir'},
+        {'cantidad': len(saldo_por_comercio), 'titulo': 'Saldos por liquidar',
+         'texto': 'Comercios con pagos aprobados que aún no se liquidan.', 'ancla': '#por-liquidar'},
+    ]
+
     contexto = {
-        'comercios': comercios[:50],
+        'tareas': tareas,
+        'tareas_total': sum(t['cantidad'] for t in tareas) + reembolsos_en_proceso,
+        'comercios': listado[:50],
+        'busqueda': busqueda,
+        'filtro': filtro,
         'total_comercios': comercios.count(),
-        'comercios_pendientes': comercios.filter(aprobado=False, is_active=True),
+        'comercios_pendientes': comercios_pendientes,
         'total_administradores': Usuario.objects.filter(rol='administrador').count(),
         'totales_historicos': por_moneda(aprobadas),
         'totales_30_dias': por_moneda(aprobadas.filter(autorizado__gte=hace_30)),
-        'pagos_en_revision': Transaccion.objects.filter(requiere_revision=True).select_related('enlace__comercio')[:20],
-        'reembolsos_en_proceso': Transaccion.objects.filter(reembolso_en_proceso=True).count(),
-        'usdt_sin_cobro': EventoPago.objects.filter(tipo='usdt_sin_cobro').count(),
-        'liquidaciones_pendientes': Liquidacion.objects.filter(estado=Liquidacion.Estados.PENDIENTE).select_related('comercio'),
+        'pagos_en_revision': pagos_en_revision,
+        'reembolsos_en_proceso': reembolsos_en_proceso,
+        'usdt_sin_cobro': EventoPago.objects.filter(tipo__in=['usdt_sin_cobro', 'cripto_sin_cobro']).count(),
+        'liquidaciones_pendientes': liquidaciones_pendientes,
+        'comercios_activos': comercios.filter(aprobado=True, is_active=True).count(),
         'saldo_por_comercio': saldo_por_comercio,
         'ultimas_transacciones': Transaccion.objects.select_related('enlace__comercio').order_by('-creado')[:15],
         'proveedores': [(p, proveedores.obtener(p.clave) is not None) for p in proveedores.todos() if p.clave != 'simulador'],
@@ -352,8 +433,8 @@ def _accion_admin(request):
             messages.success(request, mark_safe(
                 f'Link para que <strong>{escape(usuario.email)}</strong> cree una contraseña nueva '
                 f'(sirve una vez, vence en 24 horas). Envíaselo por WhatsApp o correo:<br>'
-                f'<input type="text" readonly value="{escape(link_restablecer(request, usuario))}" '
-                f'style="width:100%;margin-top:8px;padding:8px" onclick="this.select()">'
+                f'<input type="text" class="campo mt" readonly data-seleccionar '
+                f'value="{escape(link_restablecer(request, usuario))}">'
             ))
         return redirect('admin_panel')
 
