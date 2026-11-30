@@ -85,3 +85,25 @@ class ComandoPruebaTests(TestCase):
         self.assertIn('OK', texto)
         self.assertNotIn('secreto-largo', texto)
         self.assertIn('smtp-relay.brevo.com:587', texto)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.smtp.EmailBackend', EMAIL_HOST='smtp-relay.brevo.com',
+                       EMAIL_PORT=587, NOVAPAY_URL_BASE='https://novapay.test')
+    def test_todos_envia_los_seis_correos_sin_tocar_la_base(self):
+        from unittest import mock
+        enviados = []
+
+        def capturar(mensaje, *args, **kwargs):
+            enviados.append(mensaje.subject)
+            return 1
+        salida = StringIO()
+        with mock.patch('django.core.mail.EmailMessage.send', autospec=True, side_effect=capturar):
+            call_command('probar_correo', 'prueba@x.cl', '--todos', stdout=salida)
+        self.assertEqual(len(enviados), 6, enviados)
+        self.assertTrue(any('código' in s for s in enviados))
+        self.assertTrue(any('Bienvenido' in s for s in enviados))
+        self.assertTrue(any('por aprobar' in s for s in enviados))
+        self.assertTrue(any('contraseña' in s.lower() and 'cambiada' not in s for s in enviados))
+        self.assertTrue(any('cambiada' in s for s in enviados))
+        self.assertTrue(any('aprobado' in s for s in enviados))
+        self.assertFalse(Usuario.objects.exists())
+        self.assertIn('6 correos de prueba', salida.getvalue())

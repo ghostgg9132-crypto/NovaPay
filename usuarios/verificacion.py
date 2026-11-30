@@ -46,7 +46,7 @@ def _nuevo_codigo():
 
 def _enviar_codigo(pendiente, codigo):
     try:
-        correo.enviar(
+        return correo.enviar(
             f'Tu código de verificación de NovaPay: {codigo}',
             f'Hola,\n\n'
             f'Tu código para crear la cuenta de "{pendiente.datos.get("nombre_comercio", "tu comercio")}" '
@@ -187,42 +187,47 @@ def cuenta_creada(usuario_id):
 
 def avisar_bienvenida(usuario_id):
     try:
-        usuario = Usuario.objects.get(pk=usuario_id)
-        base = getattr(settings, 'NOVAPAY_URL_BASE', '')
-        correo.enviar(
-            'Bienvenido a NovaPay: tu cuenta fue creada',
-            f'Hola {usuario.nombre_comercio or usuario.email},\n\n'
-            'Tu cuenta de NovaPay fue creada. Ahora revisaremos los datos de tu comercio; '
-            'te avisaremos por correo cuando puedas crear cobros y recibir pagos.\n\n'
-            'Mientras tanto, entra a tu panel e ingresa tus datos de abono: es la cuenta donde '
-            'te transferimos lo que vendas.\n\n'
-            'Si no creaste esta cuenta, responde este correo y la revisaremos.',
-            [usuario.email],
-            titulo='¡Bienvenido a NovaPay!',
-            detalles=[('Comercio', usuario.nombre_comercio or '—'), ('Correo de la cuenta', usuario.email),
-                      ('Estado', 'En revisión')],
-            boton_texto='Ir a mi panel',
-            boton_url=f'{base}/login/' if base else '',
-        )
+        enviar_bienvenida(Usuario.objects.get(pk=usuario_id))
     except Exception:
         logger.exception('No se pudo enviar la bienvenida al usuario %s', usuario_id)
 
 
-def avisar_contrasena_cambiada(usuario):
+def enviar_bienvenida(usuario, destinatarios=None, fail_silently=True):
+    base = getattr(settings, 'NOVAPAY_URL_BASE', '')
+    return correo.enviar(
+        'Bienvenido a NovaPay: tu cuenta fue creada',
+        f'Hola {usuario.nombre_comercio or usuario.email},\n\n'
+        'Tu cuenta de NovaPay fue creada. Ahora revisaremos los datos de tu comercio; '
+        'te avisaremos por correo cuando puedas crear cobros y recibir pagos.\n\n'
+        'Mientras tanto, entra a tu panel e ingresa tus datos de abono: es la cuenta donde '
+        'te transferimos lo que vendas.\n\n'
+        'Si no creaste esta cuenta, responde este correo y la revisaremos.',
+        destinatarios or [usuario.email],
+        titulo='¡Bienvenido a NovaPay!',
+        detalles=[('Comercio', usuario.nombre_comercio or '—'), ('Correo de la cuenta', usuario.email),
+                  ('Estado', 'En revisión')],
+        boton_texto='Ir a mi panel',
+        boton_url=f'{base}/login/' if base else '',
+        fail_silently=fail_silently,
+    )
+
+
+def avisar_contrasena_cambiada(usuario, destinatarios=None, fail_silently=True):
     """Aviso de seguridad: si no fue el dueño de la cuenta, puede reaccionar a tiempo."""
     base = getattr(settings, 'NOVAPAY_URL_BASE', '')
-    correo.enviar(
+    return correo.enviar(
         'NovaPay: tu contraseña fue cambiada',
         f'Hola {usuario.nombre_comercio or usuario.email},\n\n'
         'La contraseña de tu cuenta de NovaPay se cambió recién.\n\n'
         'Si fuiste tú, no tienes que hacer nada. Si no fuiste tú, pide un link nuevo para '
         'recuperar tu cuenta y responde este correo de inmediato.',
-        [usuario.email],
+        destinatarios or [usuario.email],
         titulo='Tu contraseña fue cambiada',
         detalles=[('Cuenta', usuario.email),
                   ('Fecha', timezone.localtime().strftime('%d/%m/%Y %H:%M'))],
         boton_texto='Recuperar mi cuenta',
         boton_url=f'{base}/restablecer/' if base else '',
+        fail_silently=fail_silently,
     )
 
 
@@ -240,35 +245,41 @@ def avisar_administradores(usuario_id):
         )
         if not destinatarios:
             return
-        base = getattr(settings, 'NOVAPAY_URL_BASE', '')
-        correo.enviar(
-            f'NovaPay: nuevo comercio por aprobar ({usuario.nombre_comercio or usuario.email})',
-            'Se registró un comercio nuevo y espera tu aprobación. Revisa que el RUT y el nombre '
-            'correspondan antes de aprobarlo.',
-            destinatarios,
-            titulo='Nuevo comercio por aprobar',
-            detalles=[
-                ('Comercio', usuario.nombre_comercio or '—'),
-                ('RUT', usuario.rut or '—'),
-                ('Correo', usuario.email),
-                ('Teléfono', usuario.telefono or '—'),
-            ],
-            boton_texto='Revisar en el panel',
-            boton_url=f'{base}/administracion/#por-aprobar',
-        )
+        enviar_aviso_nuevo_comercio(usuario, destinatarios)
     except Exception:
         logger.exception('No se pudo avisar a los administradores')
 
 
-def avisar_aprobacion(usuario):
+def enviar_aviso_nuevo_comercio(usuario, destinatarios, fail_silently=True):
     base = getattr(settings, 'NOVAPAY_URL_BASE', '')
-    correo.enviar(
+    return correo.enviar(
+        f'NovaPay: nuevo comercio por aprobar ({usuario.nombre_comercio or usuario.email})',
+        'Se registró un comercio nuevo y espera tu aprobación. Revisa que el RUT y el nombre '
+        'correspondan antes de aprobarlo.',
+        destinatarios,
+        titulo='Nuevo comercio por aprobar',
+        detalles=[
+            ('Comercio', usuario.nombre_comercio or '—'),
+            ('RUT', usuario.rut or '—'),
+            ('Correo', usuario.email),
+            ('Teléfono', usuario.telefono or '—'),
+        ],
+        boton_texto='Revisar en el panel',
+        boton_url=f'{base}/administracion/#por-aprobar',
+        fail_silently=fail_silently,
+    )
+
+
+def avisar_aprobacion(usuario, destinatarios=None, fail_silently=True):
+    base = getattr(settings, 'NOVAPAY_URL_BASE', '')
+    return correo.enviar(
         'NovaPay: tu comercio fue aprobado',
         f'Hola {usuario.nombre_comercio or usuario.email},\n\n'
         'Tu comercio fue aprobado. Ya puedes crear cobros y recibir pagos en NovaPay.\n\n'
         'Antes de tu primer cobro, ingresa tus datos de abono: es la cuenta donde te transferimos lo que vendas.',
-        [usuario.email],
+        destinatarios or [usuario.email],
         titulo='¡Ya puedes cobrar!',
         boton_texto='Entrar a NovaPay',
         boton_url=f'{base}/login/',
+        fail_silently=fail_silently,
     )
