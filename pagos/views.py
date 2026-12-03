@@ -345,17 +345,17 @@ def detalle_pago(request, codigo):
     pago_aprobado = enlace.transacciones.filter(
         estado=Transaccion.Estados.APROBADA
     ).order_by('-autorizado').first()
+    comercio_habilitado = enlace.comercio.puede_cobrar
+    medios_disponibles = proveedores.disponibles() if comercio_habilitado else []
 
     return render(
         request,
         'pagos/detalle_pago.html',
         {
             'enlace': enlace,
-            'comercio_habilitado': enlace.comercio.puede_cobrar,
-            'proveedores': proveedores.disponibles() if enlace.comercio.puede_cobrar else [],
-            'usa_mercadopago': enlace.comercio.puede_cobrar and any(
-                p.clave == 'mercadopago' for p in proveedores.disponibles()
-            ),
+            'comercio_habilitado': comercio_habilitado,
+            'proveedores': medios_disponibles,
+            'usa_mercadopago': any(p.clave == 'mercadopago' for p in medios_disponibles),
             'monto_clp': monto_clp,
             'pago_aprobado': pago_aprobado,
         }

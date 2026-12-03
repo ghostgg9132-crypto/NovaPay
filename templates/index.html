@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   {% include "_cabeza.html" %}
-  <meta name="description" content="NovaPay: links de cobro para comercios en Chile. Tu cliente paga con tarjeta, transferencia o cripto, y tú recibes en pesos.">
+  <meta name="description" content="NovaPay: links de cobro con Mercado Pago para comercios en Chile.">
   <title>NovaPay · Links de cobro para comercios en Chile</title>
 </head>
 <body class="portada">
@@ -36,8 +36,7 @@
           <h1>Mándale un link.<br><em>Cóbrale</em> en pesos.</h1>
           <p class="hero-texto">
             Creas el cobro, lo envías por WhatsApp o lo muestras en un QR, y tu cliente
-            paga con tarjeta, transferencia o cripto. Antes de marcarlo como pagado, confirmamos
-            cada pago con el medio de pago.
+            paga con Mercado Pago. Confirmamos cada pago antes de actualizar el cobro.
           </p>
           <div class="hero-acciones">
             <a class="boton cobre" href="{% url 'registro' %}">Registrar mi comercio</a>
@@ -73,7 +72,7 @@
       <div class="contenedor">
         <div class="seccion-cab">
           <h2>Tres pasos, sin integrar nada.</h2>
-          <p>No necesitas una página web ni contratar a cada medio de pago por separado. Nos encargamos de eso y te transferimos lo que vendiste.</p>
+          <p>Puedes compartir tus enlaces de cobro aunque todavía no tengas una página web.</p>
         </div>
         <div class="pasos">
           <div class="paso">
@@ -84,7 +83,7 @@
           <div class="paso">
             <span class="paso-num">02</span>
             <h3>Tu cliente paga</h3>
-            <p>Le mandas el link o le muestras el QR. Paga desde el celular con el medio que prefiera y recibe su comprobante.</p>
+            <p>Le mandas el link o le muestras el QR. Paga desde el celular en Mercado Pago y recibe su comprobante.</p>
           </div>
           <div class="paso">
             <span class="paso-num">03</span>
@@ -98,34 +97,8 @@
     <section class="seccion" id="medios">
       <div class="contenedor">
         <div class="seccion-cab">
-          <h2>Tu cliente elige cómo pagar.</h2>
-          <p>Solo mostramos los medios que están funcionando ahora. Si un medio no está disponible, no aparece en el link.</p>
-        </div>
-        <div class="medios-grid">
-          <div class="medios-bloque">
-            <h3>Tarjetas y transferencias</h3>
-            <p>Se cobra en pesos chilenos.</p>
-            <ul>
-              {% for medio in medios_tarjeta %}
-                <li><span>{{ medio.nombre }}</span><small>{{ medio.descripcion }}</small></li>
-              {% empty %}
-                <li><span>Tarjetas de crédito y débito</span><small>Visa, Mastercard, Redcompra</small></li>
-                <li><span>Transferencia bancaria</span><small>Desde la mayoría de los bancos de Chile</small></li>
-              {% endfor %}
-            </ul>
-          </div>
-          <div class="medios-bloque">
-            <h3>Criptomonedas</h3>
-            <p>Se cobra en USDT, USDC o BTC, al dólar o al precio del momento.</p>
-            <ul>
-              {% for medio in medios_cripto %}
-                <li><span>{{ medio.nombre }}</span><small>{{ medio.descripcion }}</small></li>
-              {% empty %}
-                <li><span>Stablecoins</span><small>USDT y USDC en redes de bajo costo</small></li>
-                <li><span>Bitcoin</span><small>Dirección única por cada cobro</small></li>
-              {% endfor %}
-            </ul>
-          </div>
+          <h2>Tu cliente paga con Mercado Pago.</h2>
+          <p>El cobro se realiza en pesos chilenos. Mercado Pago muestra las opciones disponibles para tu cliente.</p>
         </div>
       </div>
     </section>
@@ -140,7 +113,6 @@
         <ul class="garantias">
           <li><div><b>Confirmamos con el medio de pago</b><span>Un pago se aprueba solo cuando el medio de pago lo confirma. Lo que diga el navegador no basta.</span></div></li>
           <li><div><b>No guardamos datos de tarjetas</b><span>Tu cliente ingresa la tarjeta en la página del medio de pago, no en NovaPay.</span></div></li>
-          <li><div><b>Cripto a billeteras propias</b><span>Para recibir cripto usamos solo direcciones públicas. NovaPay no tiene llaves para mover esos fondos.</span></div></li>
           <li><div><b>Un cobro, un pago</b><span>Si alguien paga dos veces el mismo link, el pago repetido se devuelve y nunca se liquida dos veces.</span></div></li>
         </ul>
       </div>

@@ -37,7 +37,7 @@ def ok(data):
 
 
 @override_settings(BINANCE_PAY_API_KEY='clave', BINANCE_PAY_SECRET='secreto',
-                   NOVAPAY_URL_BASE='https://novatiendabbl.tech')
+                   NOVAPAY_URL_BASE='https://novatiendabbl.tech', NOVAPAY_MEDIOS_NUEVOS_COBROS=('binance',))
 class BinancePayTests(BaseCripto):
 
     def iniciar(self):
@@ -168,7 +168,8 @@ def transferencia(monto, txid='abc123', a=DIRECCION, contrato=CONTRATO_USDT_MAIN
     }
 
 
-@override_settings(USDT_TRON_DIRECCION=DIRECCION, USDT_TRON_RED='mainnet')
+@override_settings(USDT_TRON_DIRECCION=DIRECCION, USDT_TRON_RED='mainnet',
+                   NOVAPAY_MEDIOS_NUEVOS_COBROS=('usdt_tron',))
 class UsdtTronTests(BaseCripto):
 
     def iniciar(self):

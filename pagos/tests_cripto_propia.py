@@ -69,7 +69,8 @@ class NodoFalso:
 
 
 @override_settings(CRIPTO_EVM_DIRECCION=DIRECCION_EVM, CRIPTO_EVM_REDES='polygon,bsc',
-                   CRIPTO_EVM_TOKENS='USDT,USDC')
+                   CRIPTO_EVM_TOKENS='USDT,USDC',
+                   NOVAPAY_MEDIOS_NUEVOS_COBROS=('usdt_polygon', 'usdc_polygon', 'usdt_bsc', 'usdc_bsc'))
 class StableEvmTests(BaseCripto):
 
     def iniciar(self, clave='usdt_polygon'):
@@ -221,7 +222,8 @@ class ApiBitcoinFalsa:
         raise AssertionError(url)
 
 
-@override_settings(BITCOIN_ZPUB=ZPUB, BITCOIN_RED='mainnet', BITCOIN_CONFIRMACIONES=1)
+@override_settings(BITCOIN_ZPUB=ZPUB, BITCOIN_RED='mainnet', BITCOIN_CONFIRMACIONES=1,
+                   NOVAPAY_MEDIOS_NUEVOS_COBROS=('bitcoin',))
 class BitcoinTests(BaseCripto):
 
     def setUp(self):

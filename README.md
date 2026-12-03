@@ -1,8 +1,8 @@
 # NovaPay
 
 Pasarela de pagos en Django para comercios chilenos. El comercio crea un
-enlace de cobro, su cliente paga con **Webpay Plus**, **Flow** o
-**Mercado Pago**, y NovaPay registra el pago, descuenta su comisión y lleva
+enlace de cobro, su cliente paga con **Mercado Pago**, y NovaPay registra
+el pago, descuenta su comisión y lleva
 el saldo que le debe liquidar al comercio.
 
 ## Ejecutar en local (Windows)
@@ -17,14 +17,11 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Abre http://127.0.0.1:8000, crea una cuenta de comercio, crea un cobro y
-abre su enlace para pagarlo. En local funcionan dos medios de prueba:
-
-- **Webpay Plus (integración de Transbank)**, sin dinero real:
-  - VISA `4051 8856 0044 6623`, CVV `123`, cualquier fecha futura → **aprobada**
-  - Mastercard `5186 0595 5959 0568`, CVV `123` → **rechazada**
-  - Cuando pida autenticación: RUT `11.111.111-1`, clave `123`
-- **Simulador**: aprueba o rechaza con un botón, sin internet.
+Para probar el checkout, configura `MERCADOPAGO_ACCESS_TOKEN` con las
+credenciales de prueba de tu aplicación. Abre http://127.0.0.1:8000,
+crea y aprueba una cuenta de comercio, genera un cobro y abre su enlace.
+Usa una cuenta de comprador de prueba y los escenarios de
+[Checkout Pro](https://www.mercadopago.cl/developers/es/docs/checkout-pro-preferences/integration-test/test-purchases).
 
 Para comprobar que las credenciales de cada proveedor funcionan contra sus
 APIs reales (sin cobrar nada):
@@ -41,7 +38,7 @@ python manage.py test
 
 ## Cómo funciona un pago (reglas de seguridad)
 
-1. El cliente abre `/pagos/pagar/<código>/`, elige el medio y paga.
+1. El cliente abre `/pagos/pagar/<código>/` y continúa a Mercado Pago.
 2. Se crea una `Transaccion` pendiente con una orden de compra única y se
    redirige al proveedor.
 3. Al volver (retorno) o cuando el proveedor avisa (webhook), NovaPay
@@ -149,7 +146,10 @@ registrarse y la **recuperación de contraseña** por correo.
 
 Todos salen con versión HTML con la marca de NovaPay y versión de texto.
 
-## Cobros en criptomonedas
+## Conciliación de cobros anteriores en criptomonedas
+
+Estas integraciones se conservan para conciliar y revisar transacciones
+anteriores. Los enlaces de cobro ofrecen Mercado Pago.
 
 **Binance Pay.** El cliente paga desde su app de Binance (USDT u otras
 cripto) y el dinero queda en la cuenta de comercio Binance de la empresa.
@@ -207,17 +207,12 @@ Para revisar que todo quedó bien configurado:
 
 ## Pasar a cobrar dinero real
 
-1. Contrata el producto con cada proveedor y obtén sus credenciales de producción:
-   - **Transbank**: código de comercio y API Key de Webpay Plus. Como NovaPay
-     cobra a nombre de varios comercios, pregunta a tu ejecutivo si corresponde
-     Webpay Plus **Mall**.
-   - **Flow**: apiKey y secretKey de www.flow.cl.
-   - **Mercado Pago**: Access Token de producción (`APP_USR-...`).
-2. Ponlas en `/opt/novapay/.env` (`WEBPAY_AMBIENTE=produccion`,
-   `FLOW_AMBIENTE=produccion`), quita `WEBPAY_HABILITADO=0` y ejecuta
-   `systemctl restart novapay`.
+1. Obtén el Access Token de producción de Mercado Pago y el secreto del webhook.
+2. Configura `MERCADOPAGO_ACCESS_TOKEN` y `MERCADOPAGO_WEBHOOK_SECRET` en
+   `/opt/novapay/.env` y ejecuta `systemctl restart novapay`. Conserva las
+   credenciales de los proveedores que tengan transacciones pendientes o reembolsables.
 3. Ejecuta `venv/bin/python manage.py verificar_proveedores` en el VPS:
-   debe decir **PRODUCCIÓN** y OK para cada uno.
+   Mercado Pago debe figurar como **PRODUCCIÓN** y OK.
 4. Haz un pago real pequeño, revisa el comprobante y reembólsalo desde el panel.
 5. Revisa con un abogado si recibir dinero y liquidarlo a terceros requiere
    registro ante la CMF (Ley Fintec).

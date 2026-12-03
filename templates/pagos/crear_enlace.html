@@ -24,7 +24,7 @@
           <label for="{{ campo.id_for_label }}">{{ campo.label }}</label>
           {{ campo }}
           {% if campo.name == 'descripcion' %}<span class="ayuda">Tu cliente lo verá al pagar. Ej: «Torta tres leches 2 kg» o «Clase de yoga 4 sesiones».</span>{% endif %}
-          {% if campo.name == 'moneda' %}<span class="ayuda">Si eliges dólares, el cliente paga en pesos con el dólar del día (o en cripto).</span>{% endif %}
+          {% if campo.name == 'moneda' %}<span class="ayuda">Si eliges dólares, Mercado Pago cobra en pesos con el dólar del día.</span>{% endif %}
           {% if campo.help_text %}<span class="ayuda">{{ campo.help_text }}</span>{% endif %}
           {% for error in campo.errors %}<span class="error-message">{{ error }}</span>{% endfor %}
         </div>

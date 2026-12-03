@@ -78,7 +78,7 @@ class PanelMonedasTests(TestCase):
         self.assertContains(r, 'pagaron en USDT')
         self.assertContains(r, '1 pago · 50%')
         self.assertContains(r, 'Pagos en pesos chilenos (CLP)')
-        self.assertContains(r, 'Pagos en criptomonedas')
+        self.assertNotContains(r, 'Pagos en criptomonedas')
 
     def test_muestra_que_recibe_en_pesos_y_dolares(self):
         r = self._panel()

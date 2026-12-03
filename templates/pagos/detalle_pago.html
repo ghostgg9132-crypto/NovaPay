@@ -29,9 +29,15 @@
         <div class="form-group">
           <label for="email">Correo electrónico</label>
           <input type="email" id="email" name="email" placeholder="nombre@correo.cl" autocomplete="email">
-          <span class="ayuda">Para enviarte el comprobante. Es obligatorio si pagas con Flow.</span>
+          <span class="ayuda">Si lo ingresas, te enviaremos el comprobante.</span>
         </div>
 
+        {% if proveedores|length == 1 %}
+          {% with proveedor=proveedores.0 %}
+            <input type="hidden" name="proveedor" value="{{ proveedor.clave }}">
+            {% if proveedor.es_prueba %}<p class="aviso-prueba">Ambiente de pruebas: no se cobra dinero real.</p>{% endif %}
+          {% endwith %}
+        {% else %}
         <fieldset class="form-group">
           <legend class="h-legend"><strong>¿Cómo quieres pagar?</strong></legend>
           <div class="medios-pago">
@@ -48,9 +54,10 @@
             {% endfor %}
           </div>
         </fieldset>
+        {% endif %}
 
         <input type="hidden" id="deviceId" name="device_id">
-        <button type="submit" class="boton cobre ancho">Continuar al pago</button>
+        <button type="submit" class="boton cobre ancho">{% if proveedores|length == 1 %}Pagar con {{ proveedores.0.nombre }}{% else %}Continuar al pago{% endif %}</button>
       </form>
       {% if usa_mercadopago %}
         {# Device ID de Mercado Pago: mejora la aprobación de pagos legítimos #}

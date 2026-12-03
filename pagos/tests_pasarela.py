@@ -7,6 +7,7 @@ from decimal import Decimal
 from unittest import mock
 
 from django.core import mail
+from django.core.cache import cache
 from django.core.management import call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -32,6 +33,7 @@ def respuesta_commit(orden, monto, estado='AUTHORIZED', codigo=0):
 class BasePasarela(TestCase):
 
     def setUp(self):
+        cache.clear()
         self.comercio = Usuario.objects.create_user(
             email='tienda@x.cl', password='x', nombre_comercio='Tienda', aprobado=True
         )
@@ -48,7 +50,8 @@ class BasePasarela(TestCase):
             )
 
 
-@override_settings(WEBPAY_AMBIENTE='integracion', NOVAPAY_URL_BASE='https://novapay.test')
+@override_settings(WEBPAY_AMBIENTE='integracion', NOVAPAY_URL_BASE='https://novapay.test',
+                   NOVAPAY_MEDIOS_NUEVOS_COBROS=('webpay',))
 class WebpayTests(BasePasarela):
 
     def test_iniciar_crea_transaccion_y_envia_token_por_post(self):
@@ -183,7 +186,8 @@ class WebpayTests(BasePasarela):
         self.assertEqual(t.estado, 'reembolsada')
 
 
-@override_settings(FLOW_API_KEY='KEY', FLOW_SECRET_KEY='SECRETO', NOVAPAY_URL_BASE='https://novapay.test')
+@override_settings(FLOW_API_KEY='KEY', FLOW_SECRET_KEY='SECRETO', NOVAPAY_URL_BASE='https://novapay.test',
+                   NOVAPAY_MEDIOS_NUEVOS_COBROS=('flow',))
 class FlowTests(BasePasarela):
 
     def test_firma(self):
@@ -205,7 +209,9 @@ class FlowTests(BasePasarela):
         t = Transaccion.objects.get()
         estado = {'status': 2, 'amount': 15000, 'commerceOrder': t.orden_compra, 'flowOrder': 99,
                   'paymentData': {'media': 'Webpay'}}
-        with mock.patch('pagos.proveedores.flow.solicitar', return_value=(200, estado)):
+        with self.settings(NOVAPAY_MEDIOS_NUEVOS_COBROS=('mercadopago',)), mock.patch(
+            'pagos.proveedores.flow.solicitar', return_value=(200, estado),
+        ):
             r = self.client.post(reverse('webhook_flow'), {'token': 'FTOK'})
         self.assertEqual(r.status_code, 200)
         t.refresh_from_db()
@@ -237,6 +243,50 @@ class MercadoPagoTests(BasePasarela):
             r = self.client.post(reverse('iniciar_pago', args=[self.enlace.codigo]),
                                  {'proveedor': 'mercadopago', 'email': 'c@x.cl'})
         return r, api, Transaccion.objects.get()
+
+    @override_settings(FLOW_API_KEY='KEY', FLOW_SECRET_KEY='SECRETO', WEBPAY_HABILITADO=True,
+                       WEBPAY_AMBIENTE='integracion', NOVAPAY_SIMULADOR=True)
+    def test_enlace_nuevo_ofrece_solo_mercado_pago(self):
+        self.client.force_login(self.comercio)
+        respuesta = self.client.post(reverse('crear_enlace'), {
+            'descripcion': 'Cobro de prueba', 'monto': '15000', 'moneda': 'CLP',
+        })
+        self.enlace = EnlacePago.objects.get(descripcion='Cobro de prueba')
+        self.assertRedirects(respuesta, reverse('detalle_enlace', args=[self.enlace.codigo]))
+        self.client.logout()
+
+        pagina = self.client.get(reverse('detalle_pago', args=[self.enlace.codigo]))
+        self.assertContains(pagina, 'Pagar con Mercado Pago')
+        self.assertContains(pagina, 'name="proveedor" value="mercadopago"', count=1)
+        self.assertNotContains(pagina, 'Flow')
+        self.assertNotContains(pagina, 'Webpay')
+        self.assertNotContains(pagina, 'Simulador')
+
+        respuesta, _, intento = self.crear()
+        self.assertRedirects(
+            respuesta, 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=PREF1',
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(intento.proveedor, 'mercadopago')
+        self.assertEqual(intento.token_proveedor, 'PREF1')
+
+    @override_settings(FLOW_API_KEY='KEY', FLOW_SECRET_KEY='SECRETO', WEBPAY_HABILITADO=True,
+                       WEBPAY_AMBIENTE='integracion', NOVAPAY_SIMULADOR=True)
+    def test_rechaza_proveedores_alternativos_en_el_servidor(self):
+        url = reverse('iniciar_pago', args=[self.enlace.codigo])
+        with mock.patch('pagos.servicios.monto_a_cobrar') as calcular:
+            for clave in ('flow', 'webpay', 'simulador', 'binance', 'bitcoin', 'usdt_tron'):
+                with self.subTest(proveedor=clave):
+                    r = self.client.post(url, {'proveedor': clave, 'email': 'c@x.cl'}, follow=True)
+                    self.assertContains(r, 'El medio de pago seleccionado no está disponible.')
+            calcular.assert_not_called()
+        self.assertFalse(Transaccion.objects.exists())
+
+    @override_settings(MERCADOPAGO_ACCESS_TOKEN='', FLOW_API_KEY='KEY', FLOW_SECRET_KEY='SECRETO')
+    def test_sin_mercado_pago_no_ofrece_otro_medio(self):
+        r = self.client.get(reverse('detalle_pago', args=[self.enlace.codigo]))
+        self.assertContains(r, 'Este comercio todavía no tiene medios de pago habilitados.')
+        self.assertNotContains(r, 'name="proveedor"')
 
     def test_rechazo_antifraude_encontrado_por_la_orden(self):
         _, _, t = self.crear()
@@ -291,14 +341,16 @@ class MercadoPagoTests(BasePasarela):
         self.assertEqual(r.status_code, 401)
 
         with mock.patch('pagos.proveedores.mercadopago.solicitar', return_value=(200, pago)):
-            r = self.client.post(reverse('webhook_mercadopago') + '?data.id=555&type=payment',
-                                 data=json.dumps({'type': 'payment', 'data': {'id': '555'}}),
-                                 content_type='application/json',
-                                 HTTP_X_SIGNATURE=f'ts=1700,v1={v1}', HTTP_X_REQUEST_ID='req1')
-        self.assertEqual(r.status_code, 200)
+            for _ in range(2):
+                r = self.client.post(reverse('webhook_mercadopago') + '?data.id=555&type=payment',
+                                     data=json.dumps({'type': 'payment', 'data': {'id': '555'}}),
+                                     content_type='application/json',
+                                     HTTP_X_SIGNATURE=f'ts=1700,v1={v1}', HTTP_X_REQUEST_ID='req1')
+                self.assertEqual(r.status_code, 200)
         t.refresh_from_db()
         self.assertEqual(t.estado, 'aprobada')
         self.assertEqual(t.referencia_proveedor, '555')
+        self.assertEqual(self.enlace.transacciones.filter(estado='aprobada').count(), 1)
 
     def test_firma_valida(self):
         v1 = hmac.new(b's', b'id:abc;request-id:r;ts:1;', hashlib.sha256).hexdigest()
@@ -306,7 +358,7 @@ class MercadoPagoTests(BasePasarela):
         self.assertFalse(firma_valida('ts=1,v1=00', 'r', 'ABC', 's'))
 
 
-@override_settings(NOVAPAY_SIMULADOR=True)
+@override_settings(NOVAPAY_SIMULADOR=True, NOVAPAY_MEDIOS_NUEVOS_COBROS=('simulador',))
 class SimuladorYLiquidacionTests(BasePasarela):
 
     def pagar_con_simulador(self):
@@ -353,7 +405,7 @@ class SimuladorYLiquidacionTests(BasePasarela):
 
 class UsdYExpiracionTests(BasePasarela):
 
-    @override_settings(NOVAPAY_SIMULADOR=True)
+    @override_settings(NOVAPAY_SIMULADOR=True, NOVAPAY_MEDIOS_NUEVOS_COBROS=('simulador',))
     def test_usd_se_cobra_en_clp(self):
         enlace = EnlacePago.objects.create(comercio=self.comercio, descripcion='Curso',
                                            monto=Decimal('10.50'), moneda='USD')
@@ -389,6 +441,7 @@ class UsdYExpiracionTests(BasePasarela):
         self.assertEqual(t.estado, 'aprobada')
 
 
+@override_settings(NOVAPAY_MEDIOS_NUEVOS_COBROS=('webpay',))
 class RevisionSeguridadTests(BasePasarela):
     """Casos encontrados en la revisión independiente."""
 

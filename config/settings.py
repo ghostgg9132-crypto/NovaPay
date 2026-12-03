@@ -305,6 +305,9 @@ NOVAPAY_VERIFICAR_CORREO = _env_bool('NOVAPAY_VERIFICAR_CORREO', bool(_env('NOVA
 # Para un sitio de pruebas público (staging) se puede forzar con NOVAPAY_PERMITIR_PRUEBAS=1.
 NOVAPAY_PERMITIR_PRUEBAS = DEBUG or EN_PRUEBAS or _env_bool('NOVAPAY_PERMITIR_PRUEBAS', False)
 
+# Los demás proveedores siguen registrados para resolver transacciones anteriores.
+NOVAPAY_MEDIOS_NUEVOS_COBROS = ('mercadopago',)
+
 # Proveedor simulado para probar sin internet: solo en desarrollo local, nunca con base de datos remota
 NOVAPAY_SIMULADOR = DEBUG and _env_bool('NOVAPAY_SIMULADOR', False) and not _env('DATABASE_URL')
 

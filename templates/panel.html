@@ -209,7 +209,7 @@
           </ul>
           <p class="ayuda">{{ medios_uso_total }} pago{{ medios_uso_total|pluralize }} aprobado{{ medios_uso_total|pluralize }} en total. El medio de cada pago aparece en la columna «Cómo pagó» de <a class="enlace" href="{% url 'mis_transacciones' %}">Pagos</a>.</p>
         {% else %}
-          <div class="vacio-caja"><b>Aún no hay pagos aprobados</b><span>Aquí verás qué medio de pago usa cada cliente: tarjeta, transferencia o cripto.</span></div>
+          <div class="vacio-caja"><b>Aún no hay pagos aprobados</b><span>Aquí verás el medio utilizado en cada pago.</span></div>
         {% endif %}
       </div>
       <div>
@@ -220,12 +220,10 @@
             <ul>{% for p in medios_pesos %}<li><span>{{ p.nombre }}</span><small>{{ p.descripcion }}</small></li>{% endfor %}</ul>
           {% else %}<p class="tenue">Por ahora no hay medios en pesos activos.</p>{% endif %}
         </div>
-        <div class="grupo-medios">
+        {% if medios_cripto %}<div class="grupo-medios">
           <b>Pagos en criptomonedas (dólares digitales y Bitcoin)</b>
-          {% if medios_cripto %}
-            <ul>{% for p in medios_cripto %}<li><span>{{ p.nombre }} <span class="moneda-chip mono">{{ p.moneda }}</span></span><small>{{ p.descripcion }}</small></li>{% endfor %}</ul>
-          {% else %}<p class="tenue">Por ahora no hay medios cripto activos.</p>{% endif %}
-        </div>
+          <ul>{% for p in medios_cripto %}<li><span>{{ p.nombre }} <span class="moneda-chip mono">{{ p.moneda }}</span></span><small>{{ p.descripcion }}</small></li>{% endfor %}</ul>
+        </div>{% endif %}
         <a class="tarea-accion" href="{% url 'mis_proveedores' %}">Ver todos los medios de pago {% include "_icono.html" with nombre="flecha" %}</a>
       </div>
     </div>

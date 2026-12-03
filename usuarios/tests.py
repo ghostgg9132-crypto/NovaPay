@@ -235,8 +235,8 @@ class AprobacionComercioTests(TestCase):
 
     def test_cobro_de_comercio_suspendido_no_se_puede_pagar(self):
         enlace = EnlacePago.objects.create(comercio=self.comercio, descripcion='X', monto=1000)
-        with self.settings(NOVAPAY_SIMULADOR=True):
-            self.client.post(reverse('iniciar_pago', args=[enlace.codigo]), {'proveedor': 'simulador'})
+        with self.settings(MERCADOPAGO_ACCESS_TOKEN='TEST-123'):
+            self.client.post(reverse('iniciar_pago', args=[enlace.codigo]), {'proveedor': 'mercadopago'})
             pagina = self.client.get(reverse('detalle_pago', args=[enlace.codigo]))
         self.assertFalse(Transaccion.objects.exists())
         self.assertContains(pagina, 'no está habilitado')
