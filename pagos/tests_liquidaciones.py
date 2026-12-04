@@ -60,7 +60,7 @@ class LiquidacionesTests(TestCase):
         self.guardar_datos()
         r = self.client.get(reverse('detalle_transaccion', args=[self.pago.codigo]))
         self.assertContains(r, 'Se transferirá en tu próxima liquidación')
-        self.assertContains(r, '8000')
+        self.assertContains(r, '7500')
 
     def test_liquidar_guarda_datos_y_marcar_transferida_avisa(self):
         self.guardar_datos()

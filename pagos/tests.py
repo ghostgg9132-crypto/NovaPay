@@ -24,6 +24,15 @@ class TransaccionTests(TestCase):
     def test_calcula_comision_y_neto(self):
         t = Transaccion.objects.create(enlace=self.enlace, monto=Decimal('10000'))
         self.assertEqual(t.moneda, 'CLP')
+        self.assertEqual(t.porcentaje_comision, Decimal('25.00'))
+        self.assertEqual(t.comision, Decimal('2500.00'))
+        self.assertEqual(t.monto_comercio, Decimal('7500.00'))
+
+    def test_pago_de_un_enlace_anterior_conserva_su_comision(self):
+        self.enlace.porcentaje_comision = Decimal('20.00')
+        self.enlace.save(update_fields=['porcentaje_comision'])
+        t = Transaccion.objects.create(enlace=self.enlace, monto=Decimal('10000'))
+        self.assertEqual(t.porcentaje_comision, Decimal('20.00'))
         self.assertEqual(t.comision, Decimal('2000.00'))
         self.assertEqual(t.monto_comercio, Decimal('8000.00'))
 
@@ -32,8 +41,8 @@ class TransaccionTests(TestCase):
         t.monto = Decimal('5000')
         t.save()
         t.refresh_from_db()
-        self.assertEqual(t.comision, Decimal('1000.00'))
-        self.assertEqual(t.monto_comercio, Decimal('4000.00'))
+        self.assertEqual(t.comision, Decimal('1250.00'))
+        self.assertEqual(t.monto_comercio, Decimal('3750.00'))
 
     def test_aprobada_marca_enlace_pagado(self):
         Transaccion.objects.create(
@@ -61,11 +70,16 @@ class EnlaceTests(TestCase):
 
     def test_crear_enlace(self):
         self.client.force_login(self.comercio)
+        formulario = self.client.get(reverse('crear_enlace'))
+        self.assertContains(formulario, 'Comisión NovaPay (25%)')
+        self.assertContains(formulario, 'data-comision="25"')
         respuesta = self.client.post(reverse('crear_enlace'), {
             'descripcion': 'Nuevo', 'monto': '2500', 'moneda': 'CLP'
         })
         nuevo = EnlacePago.objects.get(descripcion='Nuevo')
         self.assertRedirects(respuesta, reverse('detalle_enlace', args=[nuevo.codigo]))
+        self.assertEqual(nuevo.porcentaje_comision, Decimal('25.00'))
+        self.assertEqual(nuevo.comision_objetivo, Decimal('625.00'))
 
     def test_cancelar_enlace_propio(self):
         self.client.force_login(self.comercio)

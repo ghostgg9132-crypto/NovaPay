@@ -14,14 +14,11 @@ def calcular_comision(monto, porcentaje):
 
 
 def comision_por_defecto():
-    return Decimal(str(getattr(settings, 'NOVAPAY_COMISION_PORCENTAJE', '20.00')))
+    return Decimal(str(settings.NOVAPAY_COMISION_PORCENTAJE))
 
 
 def comision_texto():
-    """El porcentaje para mostrar: 20.00 → «20», 3.50 → «3.5».
-
-    Solo se quitan ceros DESPUÉS del punto decimal: «20» nunca debe quedar en «2».
-    """
+    """Formatea el porcentaje y recorta los ceros finales de la parte decimal."""
     texto = f'{comision_por_defecto():f}'
     if '.' in texto:
         texto = texto.rstrip('0').rstrip('.')
@@ -168,8 +165,7 @@ class Transaccion(models.Model):
 
     porcentaje_comision = models.DecimalField(
         max_digits=5,
-        decimal_places=2,
-        default=Decimal('20.00')
+        decimal_places=2
     )
 
     comision = models.DecimalField(

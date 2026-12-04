@@ -292,7 +292,7 @@ NOVAPAY_DOLAR_CACHE_SEGUNDOS = 60 * 60
 # ---------------------------------------------------------------------------
 
 # Comisión de NovaPay (%) para los cobros nuevos
-NOVAPAY_COMISION_PORCENTAJE = _env('NOVAPAY_COMISION_PORCENTAJE', '20.00')
+NOVAPAY_COMISION_PORCENTAJE = _env('NOVAPAY_COMISION_PORCENTAJE', '25.00')
 
 NOVAPAY_MONTO_MINIMO_CLP = int(_env('NOVAPAY_MONTO_MINIMO_CLP', '50'))
 

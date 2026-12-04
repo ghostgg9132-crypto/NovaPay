@@ -182,7 +182,7 @@
           </li>
         {% endfor %}
       </ul>
-      <p class="ayuda">Al crear un cobro eliges si es en pesos (CLP) o en dólares (USD). Siempre descontamos la comisión de {{ comision_porcentaje }}% en esa misma moneda.</p>
+      <p class="ayuda">En cada cobro nuevo eliges pesos (CLP) o dólares (USD). La comisión de {{ comision_porcentaje }}% se calcula en esa moneda.</p>
       <a class="tarea-accion" href="{% url 'preferencias_liquidacion' %}">Cambiar cómo recibo mi dinero {% include "_icono.html" with nombre="flecha" %}</a>
     </article>
   </div>

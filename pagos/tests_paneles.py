@@ -140,6 +140,13 @@ class PanelAdministracionTests(TestCase):
 
 class PortadaTests(TestCase):
 
+    def test_portada_muestra_la_tarifa_y_el_ejemplo_actualizados(self):
+        r = self.client.get('/')
+        self.assertContains(r, '25<small>%</small>')
+        self.assertContains(r, 'Comisión NovaPay (25%)')
+        self.assertEqual(r.context['ejemplo_comision'], Decimal('8000'))
+        self.assertEqual(r.context['ejemplo_recibes'], Decimal('24000'))
+
     @override_settings(NOVAPAY_COMISION_PORCENTAJE='3.50')
     def test_portada_sin_textos_de_desarrollo_y_con_comision_real(self):
         r = self.client.get('/')

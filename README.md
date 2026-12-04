@@ -5,6 +5,9 @@ enlace de cobro, su cliente paga con **Mercado Pago**, y NovaPay registra
 el pago, descuenta su comisión y lleva
 el saldo que le debe liquidar al comercio.
 
+La comisión para cobros nuevos es del 25 %. Se configura con
+`NOVAPAY_COMISION_PORCENTAJE`. Cada cobro conserva la tasa vigente al crearlo.
+
 ## Ejecutar en local (Windows)
 
 ```powershell

@@ -102,7 +102,7 @@ class SplitMercadoPagoTests(TestCase):
             self.client.post(reverse('iniciar_pago', args=[self.enlace.codigo]), {'proveedor': 'mercadopago'})
         _, _, headers, cuerpo = next(c for c in llamadas if c[1].endswith('/checkout/preferences'))
         self.assertEqual(headers['Authorization'], 'Bearer APP_USR-vendedor')
-        self.assertEqual(cuerpo['marketplace_fee'], 3000)  # 20% de 15.000
+        self.assertEqual(cuerpo['marketplace_fee'], 3750)  # 25 % de 15.000
         t = Transaccion.objects.get()
         self.assertEqual(t.mp_vendedor_id, '222')
 

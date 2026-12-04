@@ -81,7 +81,7 @@ class WebpayTests(BasePasarela):
         self.assertEqual(t.codigo_autorizacion, '1213')
         self.assertEqual(t.ultimos_digitos, '6623')
         self.assertEqual(t.tipo_pago, 'Crédito')
-        self.assertEqual(t.comision, Decimal('3000.00'))
+        self.assertEqual(t.comision, Decimal('3750.00'))
         self.assertEqual(self.enlace.estado, 'pagado')
         self.assertEqual(len(mail.outbox), 1)
 
@@ -381,7 +381,7 @@ class SimuladorYLiquidacionTests(BasePasarela):
         self.assertEqual(list(servicios.saldo_por_liquidar(self.comercio)), [t])
         call_command('generar_liquidaciones', stdout=io.StringIO())
         liq = Liquidacion.objects.get()
-        self.assertEqual(liq.monto, Decimal('12000.00'))
+        self.assertEqual(liq.monto, Decimal('11250.00'))
         self.assertEqual(list(servicios.saldo_por_liquidar(self.comercio)), [])
 
         # Un pago ya liquidado no se puede reembolsar desde el panel
